@@ -27,8 +27,10 @@ router = APIRouter(prefix="/api/matches", tags=["matches"])
 
 @router.get("")
 def list_matches(db: Session = Depends(get_db)) -> dict[str, List[MatchSummary]]:
-    """List all matches including the always-live 'demo' match."""
+    """List all matches including the always-live 'demo' IPL match and international fixtures."""
+    order_rank = {"demo": 0, "intl-t20": 1, "intl-odi": 2, "intl-test": 3}
     matches = list(db.scalars(select(Match).order_by(Match.created_at.asc())))
+    matches.sort(key=lambda m: (order_rank.get(m.id, 99), m.id))
     return {"matches": [build_match_summary(db, m) for m in matches]}
 
 

@@ -4,6 +4,7 @@ import { AskMatchPanel } from '../components/AskMatchPanel';
 import { CommentaryFeed, OverSummaryCard } from '../components/CommentaryFeed';
 import { FanChatPanel } from '../components/FanChatPanel';
 import { LeaderboardPanel } from '../components/LeaderboardPanel';
+import { MatchCardsStrip } from '../components/MatchCardsStrip';
 import { PredictionsPanel } from '../components/PredictionsPanel';
 import { ScoreboardCard } from '../components/ScoreboardCard';
 import { ScorecardTables } from '../components/ScorecardTables';
@@ -12,8 +13,9 @@ import { useMatch } from '../context/MatchContext';
 type CentreTab = 'live' | 'scorecard' | 'overs' | 'predict' | 'leaderboard' | 'chat' | 'ask';
 
 export function MatchCentrePage() {
-  const { detail, balls, leaderboard, chatMessages, loading, error, refreshMatch } = useMatch();
+  const { matchId, allMatches, detail, balls, leaderboard, chatMessages, loading, error, refreshMatch } = useMatch();
   const [tab, setTab] = useState<CentreTab>('live');
+  const [selectedFormat, setSelectedFormat] = useState<string>('ALL');
 
   if (loading && !detail) {
     return (
@@ -75,6 +77,15 @@ export function MatchCentrePage() {
         >
           {error}
         </div>
+      )}
+
+      {allMatches.length > 0 && (
+        <MatchCardsStrip
+          matches={allMatches}
+          activeMatchId={matchId}
+          selectedFormat={selectedFormat}
+          onSelectFormat={setSelectedFormat}
+        />
       )}
 
       <ScoreboardCard detail={detail} balls={balls} onRefresh={refreshMatch} />

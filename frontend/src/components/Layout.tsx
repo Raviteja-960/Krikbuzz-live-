@@ -24,6 +24,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const {
     matchId,
+    allMatches,
     detail,
     wsState,
     lastSeq,
@@ -33,15 +34,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
     dismissWicketBanner,
   } = useMatch();
   const location = useLocation();
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
 
   useEffect(() => {
     dismissWicketBanner();
   }, [location.pathname, dismissWicketBanner]);
 
   const navItems = [
-    { to: '/', label: 'Match', mobileLabel: 'Match', icon: Activity },
+    { to: matchId === 'demo' ? '/' : `/matches/${matchId}`, label: 'Match', mobileLabel: 'Match', icon: Activity },
     { to: `/matches/${matchId}/commentary`, label: 'Commentary', mobileLabel: 'Feed', icon: Radio },
-    { to: `/matches/${matchId}`, label: 'Scorecard', mobileLabel: 'Score', icon: Target },
+    { to: `/matches/${matchId}/scorecard`, label: 'Scorecard', mobileLabel: 'Score', icon: Target },
     { to: `/matches/${matchId}/predictions`, label: 'Predict', mobileLabel: 'Predict', icon: Target },
     { to: `/matches/${matchId}/leaderboard`, label: 'Ranks', mobileLabel: 'Ranks', icon: Trophy },
     { to: `/matches/${matchId}/chat`, label: 'Chat', mobileLabel: 'Chat', icon: MessageSquare },
@@ -49,7 +51,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   const mobileNavItems = [
-    { to: '/', label: 'Match', icon: Activity },
+    { to: matchId === 'demo' ? '/' : `/matches/${matchId}`, label: 'Match', icon: Activity },
     { to: `/matches/${matchId}/commentary`, label: 'Feed', icon: Radio },
     { to: `/matches/${matchId}/predictions`, label: 'Predict', icon: Target },
     { to: `/matches/${matchId}/leaderboard`, label: 'Ranks', icon: Trophy },
@@ -225,34 +227,38 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Row 2: Cricbuzz #333333 Charcoal Match-Ticker Bar */}
         <div className="bg-[var(--cb-ticker)] text-white text-xs border-b border-black/20">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 sm:px-4 h-9 overflow-x-auto no-scrollbar">
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <span className="bg-[#222] px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase text-white/90">
                 MATCHES
               </span>
-              {activeMatch ? (
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-2 px-2 py-1 text-xs font-medium text-white hover:bg-white/10 rounded whitespace-nowrap"
-                >
-                  <span className="font-bold">
-                    {activeMatch.team1.short_name} vs {activeMatch.team2.short_name}
-                  </span>
-                  <span className="font-mono-score text-emerald-300 font-semibold">
-                    {activeInnings
-                      ? `${activeInnings.batting_team_short} ${activeInnings.runs}-${activeInnings.wickets} (${activeInnings.overs})`
-                      : 'Starting'}
-                  </span>
-                  <span className="hidden md:inline text-white/70">
-                    • {activeMatch.result_text || 'Live Simulated'}
-                  </span>
-                </Link>
-              ) : (
-                <span className="text-white/70">Loading live match...</span>
-              )}
+              {(allMatches.length > 0 ? allMatches : activeMatch ? [activeMatch] : []).map((m) => {
+                const mInn =
+                  m.innings.find((i) => i.innings_number === m.current_innings) ||
+                  m.innings[m.innings.length - 1];
+                const isSelected = m.id === matchId;
+                return (
+                  <Link
+                    key={m.id}
+                    to={m.id === 'demo' ? '/' : `/matches/${m.id}`}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded whitespace-nowrap transition ${
+                      isSelected
+                        ? 'bg-[#009270] text-white font-semibold'
+                        : 'text-white/90 hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="font-bold">
+                      {m.team1.short_name} vs {m.team2.short_name}
+                    </span>
+                    <span className="font-mono-score text-[11px] text-emerald-200">
+                      {mInn ? `${mInn.batting_team_short} ${mInn.runs}-${mInn.wickets}` : m.format}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
-            <div className="hidden sm:flex items-center gap-2 shrink-0 text-[11px] text-white/80 whitespace-nowrap">
+            <div className="hidden lg:flex items-center gap-2 shrink-0 text-[11px] text-white/80 whitespace-nowrap">
               <span className="rounded bg-white/10 px-2 py-0.5">
-                Simulated Match • {activeMatch?.format || 'T5'} • Cycle #{activeMatch?.current_cycle ?? 1}
+                Simulated • {activeMatch?.format || 'IPL T20'} • Cycle #{activeMatch?.current_cycle ?? 1}
               </span>
             </div>
           </div>
@@ -281,7 +287,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-2.5 sm:px-4 pt-3 sm:pt-4">{children}</main>
+      <main className={isAuthPage ? 'w-full' : 'mx-auto max-w-7xl px-2.5 sm:px-4 pt-3 sm:pt-4'}>
+        {children}
+      </main>
 
       {/* Mobile / Tablet Bottom Navigation */}
       <nav

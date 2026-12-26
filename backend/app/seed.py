@@ -35,6 +35,62 @@ BENGALURU_PLAYERS = [
     ("Kiran Hegde", "bowler", 11),
 ]
 
+INDIA_PLAYERS = [
+    ("Shubman Verma", "batsman", 1),
+    ("Yashasvi Thakur", "batsman", 2),
+    ("Virat Deshpande", "batsman", 3),
+    ("Shreyas Nambiar", "batsman", 4),
+    ("KL Chauhan", "wicket-keeper", 5),
+    ("Hardik Rathore", "all-rounder", 6),
+    ("Ravindra Jadeja Jr", "all-rounder", 7),
+    ("Kuldeep Yadav Jr", "bowler", 8),
+    ("Jasprit Reddy", "bowler", 9),
+    ("Mohammed Siraj Jr", "bowler", 10),
+    ("Arshdeep Sandhu", "bowler", 11),
+]
+
+AUSTRALIA_PLAYERS = [
+    ("Travis Mitchell", "batsman", 1),
+    ("Mitchell Marsh Jr", "all-rounder", 2),
+    ("Steven Finch", "batsman", 3),
+    ("Marnus Carey", "batsman", 4),
+    ("Glenn Maxwell Jr", "all-rounder", 5),
+    ("Josh Inglis Jr", "wicket-keeper", 6),
+    ("Marcus Stoinis Jr", "all-rounder", 7),
+    ("Pat Cummins Jr", "bowler", 8),
+    ("Mitchell Starc Jr", "bowler", 9),
+    ("Adam Zampa Jr", "bowler", 10),
+    ("Josh Hazlewood Jr", "bowler", 11),
+]
+
+ENGLAND_PLAYERS = [
+    ("Phil Salt Jr", "batsman", 1),
+    ("Ben Duckett Jr", "batsman", 2),
+    ("Joe Root Jr", "batsman", 3),
+    ("Harry Brook Jr", "batsman", 4),
+    ("Jos Buttler Jr", "wicket-keeper", 5),
+    ("Liam Livingstone Jr", "all-rounder", 6),
+    ("Sam Curran Jr", "all-rounder", 7),
+    ("Adil Rashid Jr", "bowler", 8),
+    ("Jofra Archer Jr", "bowler", 9),
+    ("Mark Wood Jr", "bowler", 10),
+    ("Reece Topley Jr", "bowler", 11),
+]
+
+SOUTH_AFRICA_PLAYERS = [
+    ("Aiden Markram Jr", "batsman", 1),
+    ("Tony de Zorzi Jr", "batsman", 2),
+    ("Temba Bavuma Jr", "batsman", 3),
+    ("Tristan Stubbs Jr", "batsman", 4),
+    ("Heinrich Klaasen Jr", "wicket-keeper", 5),
+    ("Marco Jansen Jr", "all-rounder", 6),
+    ("Wiaan Mulder Jr", "all-rounder", 7),
+    ("Keshav Maharaj Jr", "bowler", 8),
+    ("Kagiso Rabada Jr", "bowler", 9),
+    ("Anrich Nortje Jr", "bowler", 10),
+    ("Lungi Ngidi Jr", "bowler", 11),
+]
+
 
 def seed_admin_user(db: Session) -> User:
     """Create the seeded admin account from env settings if it does not exist."""
@@ -87,33 +143,24 @@ def _get_or_create_team(
     return team
 
 
-def seed_demo_match(db: Session) -> Match:
-    """Idempotently seed teams, rosters, the always-live 'demo' match, and its opening innings."""
-    settings = get_settings()
-    team1 = _get_or_create_team(
-        db,
-        name="Mumbai Strikers",
-        short_name="MUM",
-        primary_color="#10b981",
-        secondary_color="#064e3b",
-        roster=MUMBAI_PLAYERS,
-    )
-    team2 = _get_or_create_team(
-        db,
-        name="Bengaluru Royals",
-        short_name="BLR",
-        primary_color="#6366f1",
-        secondary_color="#1e1b4b",
-        roster=BENGALURU_PLAYERS,
-    )
-
-    match = db.get(Match, "demo")
+def _ensure_match(
+    db: Session,
+    *,
+    match_id: str,
+    title: str,
+    fmt: str,
+    max_overs: int,
+    team1: Team,
+    team2: Team,
+    venue: str,
+) -> Match:
+    match = db.get(Match, match_id)
     if not match:
         match = Match(
-            id="demo",
-            title="Mumbai Strikers vs Bengaluru Royals",
-            format=f"T{settings.demo_max_overs}",
-            max_overs=settings.demo_max_overs,
+            id=match_id,
+            title=title,
+            format=fmt,
+            max_overs=max_overs,
             team1_id=team1.id,
             team2_id=team2.id,
             status="live",
@@ -121,11 +168,15 @@ def seed_demo_match(db: Session) -> Match:
             current_cycle=1,
             current_innings=1,
             next_seq=1,
-            venue="Krikbuzz Virtual Arena, Mumbai (Simulated)",
+            venue=venue,
             simulator_running=True,
         )
         db.add(match)
         db.flush()
+    else:
+        # Keep format/venue metadata aligned if match already exists from an earlier seed
+        if match.format == "T5" and match_id == "demo":
+            match.format = fmt
 
     innings = db.scalar(
         select(Innings).where(
@@ -146,10 +197,82 @@ def seed_demo_match(db: Session) -> Match:
             bowler_index=7,
         )
         db.add(innings)
+    return match
+
+
+def seed_demo_match(db: Session) -> Match:
+    """
+    Idempotently seed teams, rosters, and live simulated matches:
+    - 'demo': National / IPL T20 showcase (always-live required contract match)
+    - 'intl-t20': International T20I
+    - 'intl-odi': One Day International (ODI)
+    - 'intl-test': International Test Match
+    """
+    settings = get_settings()
+
+    mum = _get_or_create_team(
+        db, "Mumbai Strikers", "MUM", "#0284c7", "#0c4a6e", MUMBAI_PLAYERS
+    )
+    blr = _get_or_create_team(
+        db, "Bengaluru Royals", "BLR", "#dc2626", "#7f1d1d", BENGALURU_PLAYERS
+    )
+    ind = _get_or_create_team(
+        db, "India", "IND", "#1d4ed8", "#1e3a8a", INDIA_PLAYERS
+    )
+    aus = _get_or_create_team(
+        db, "Australia", "AUS", "#eab308", "#854d0e", AUSTRALIA_PLAYERS
+    )
+    eng = _get_or_create_team(
+        db, "England", "ENG", "#2563eb", "#172554", ENGLAND_PLAYERS
+    )
+    rsa = _get_or_create_team(
+        db, "South Africa", "RSA", "#009270", "#064e3b", SOUTH_AFRICA_PLAYERS
+    )
+
+    demo_match = _ensure_match(
+        db,
+        match_id="demo",
+        title="Mumbai Strikers vs Bengaluru Royals",
+        fmt="IPL T20",
+        max_overs=settings.demo_max_overs,
+        team1=mum,
+        team2=blr,
+        venue="Wankhede Virtual Arena, Mumbai (IPL Sim)",
+    )
+    _ensure_match(
+        db,
+        match_id="intl-t20",
+        title="India vs Australia",
+        fmt="T20I",
+        max_overs=20,
+        team1=ind,
+        team2=aus,
+        venue="Chinnaswamy Virtual Arena, Bengaluru (T20I Sim)",
+    )
+    _ensure_match(
+        db,
+        match_id="intl-odi",
+        title="India vs England",
+        fmt="ODI",
+        max_overs=50,
+        team1=ind,
+        team2=eng,
+        venue="Narendra Modi Virtual Stadium, Ahmedabad (ODI Sim)",
+    )
+    _ensure_match(
+        db,
+        match_id="intl-test",
+        title="India vs South Africa",
+        fmt="TEST",
+        max_overs=90,
+        team1=ind,
+        team2=rsa,
+        venue="Eden Gardens Virtual Arena, Kolkata (Day 1 Test Sim)",
+    )
 
     db.commit()
-    db.refresh(match)
-    return match
+    db.refresh(demo_match)
+    return demo_match
 
 
 def seed_all(db: Session) -> None:

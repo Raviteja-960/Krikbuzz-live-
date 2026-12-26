@@ -4,6 +4,7 @@ import {
   fetchChatHistory,
   fetchLeaderboard,
   fetchMatchDetail,
+  fetchMatches,
 } from '../services/api';
 import { buildMatchWebSocketUrl } from '../services/ws';
 import type {
@@ -11,12 +12,14 @@ import type {
   ChatMessageItem,
   LeaderboardRow,
   MatchDetailResponse,
+  MatchSummary,
 } from '../types/cricket';
 
 export type WsConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
 interface MatchContextValue {
   matchId: string;
+  allMatches: MatchSummary[];
   detail: MatchDetailResponse | null;
   balls: BallEvent[];
   leaderboard: LeaderboardRow[];
@@ -46,6 +49,7 @@ export function MatchProvider({
   matchId?: string;
   children: React.ReactNode;
 }) {
+  const [allMatches, setAllMatches] = useState<MatchSummary[]>([]);
   const [detail, setDetail] = useState<MatchDetailResponse | null>(null);
   const [balls, setBalls] = useState<BallEvent[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
@@ -80,13 +84,24 @@ export function MatchProvider({
     [matchId]
   );
 
+  const refreshAllMatches = useCallback(async () => {
+    try {
+      const list = await fetchMatches();
+      setAllMatches(list);
+    } catch {
+      // Keep existing match list if offline
+    }
+  }, []);
+
   const refreshMatch = useCallback(async () => {
     try {
-      const [matchRes, lbRes, chatRes] = await Promise.all([
+      const [matchesList, matchRes, lbRes, chatRes] = await Promise.all([
+        fetchMatches(),
         fetchMatchDetail(matchId),
         fetchLeaderboard(matchId),
         fetchChatHistory(matchId),
       ]);
+      setAllMatches(matchesList);
       setDetail(matchRes);
       lastCycleRef.current = matchRes.match.current_cycle;
       lastInningsRef.current = matchRes.match.current_innings;
@@ -139,10 +154,24 @@ export function MatchProvider({
 
   useEffect(() => {
     lastSeqRef.current = 0;
+    lastCycleRef.current = null;
+    lastInningsRef.current = null;
     setLastSeq(0);
+    setBalls([]);
+    setWicketBanner(null);
     setLoading(true);
     refreshMatch();
   }, [matchId, refreshMatch]);
+
+  // Keep ticker & live match cards synced cleanly across all live matches
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (navigator.onLine) {
+        refreshAllMatches();
+      }
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [refreshAllMatches]);
 
   useEffect(() => {
     let cancelled = false;
@@ -228,6 +257,9 @@ export function MatchProvider({
             lastCycleRef.current = fresh.match.current_cycle;
             lastInningsRef.current = fresh.match.current_innings;
             setDetail(fresh);
+            setAllMatches((prev) =>
+              prev.map((m) => (m.id === fresh.match.id ? fresh.match : m))
+            );
             saveOfflineCache(fresh);
           } else if (msg.type === 'commentary') {
             setBalls((prev) =>
@@ -298,6 +330,7 @@ export function MatchProvider({
     <MatchContext.Provider
       value={{
         matchId,
+        allMatches,
         detail,
         balls,
         leaderboard,

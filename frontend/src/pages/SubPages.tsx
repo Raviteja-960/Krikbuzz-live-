@@ -11,7 +11,7 @@ import { ScorecardTables } from '../components/ScorecardTables';
 import { useMatch } from '../context/MatchContext';
 
 function MatchSectionShell({ title, children }: { title: string; children: React.ReactNode }) {
-  const { detail, balls, loading, refreshMatch } = useMatch();
+  const { matchId, detail, balls, loading, refreshMatch } = useMatch();
 
   if (loading && !detail) {
     return <div className="h-64 animate-pulse rounded border border-[var(--cb-border)] bg-[var(--cb-card)]" />;
@@ -21,7 +21,7 @@ function MatchSectionShell({ title, children }: { title: string; children: React
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <Link
-          to="/"
+          to={matchId === 'demo' ? '/' : `/matches/${matchId}`}
           className="inline-flex items-center gap-1.5 rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] px-3 py-1.5 text-xs font-semibold text-[var(--cb-text)] hover:border-[var(--cb-brand)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />

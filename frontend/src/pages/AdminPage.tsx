@@ -7,7 +7,8 @@ import { extractErrorMessage, simulateMatchAction } from '../services/api';
 
 export function AdminPage() {
   const { user } = useAuth();
-  const { detail, refreshMatch } = useMatch();
+  const { allMatches, detail, refreshMatch } = useMatch();
+  const [targetMatchId, setTargetMatchId] = useState<string>('demo');
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,9 +46,9 @@ export function AdminPage() {
     setError(null);
     setStatusMsg(null);
     try {
-      const res = await simulateMatchAction('demo', payload);
+      const res = await simulateMatchAction(targetMatchId, payload);
       setStatusMsg(
-        `${label} succeeded (Auto simulator: ${res.simulator_running ? 'Running' : 'Paused'}).`
+        `[${targetMatchId}] ${label} succeeded (Auto simulator: ${res.simulator_running ? 'Running' : 'Paused'}).`
       );
       await refreshMatch();
     } catch (err) {
@@ -57,7 +58,8 @@ export function AdminPage() {
     }
   };
 
-  const simRunning = detail?.match.simulator_running ?? false;
+  const selectedMatch = allMatches.find((m) => m.id === targetMatchId) || detail?.match;
+  const simRunning = selectedMatch?.simulator_running ?? false;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -73,9 +75,28 @@ export function AdminPage() {
         </div>
 
         <div className="p-5 space-y-4">
-          <p className="text-xs text-[var(--cb-text-sec)]">
-            All controls invoke <code className="text-[var(--cb-link)] font-semibold">POST /api/matches/demo/simulate</code> protected by server-side JWT admin role verification.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[var(--cb-text-sec)]">
+              Target endpoint: <code className="text-[var(--cb-link)] font-semibold">POST /api/matches/{targetMatchId}/simulate</code>
+            </p>
+            <div>
+              <label htmlFor="admin-match-select" className="sr-only">
+                Select match to simulate
+              </label>
+              <select
+                id="admin-match-select"
+                value={targetMatchId}
+                onChange={(e) => setTargetMatchId(e.target.value)}
+                className="rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] px-3 py-1.5 text-xs font-semibold text-[var(--cb-text)] focus:border-[var(--cb-brand)] focus:outline-none"
+              >
+                {(allMatches.length > 0 ? allMatches : detail?.match ? [detail.match] : []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title} ({m.format})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
           {statusMsg && (
             <div role="status" className="rounded border border-[var(--cb-brand)]/30 bg-[var(--cb-brand-tint)] px-3 py-2 text-xs text-[var(--cb-brand)]">

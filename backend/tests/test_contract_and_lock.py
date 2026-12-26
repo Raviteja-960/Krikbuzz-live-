@@ -46,7 +46,8 @@ def test_required_rest_contract_shapes(client):
     # GET /api/matches
     m = client.get("/api/matches")
     assert m.status_code == 200
-    assert "matches" in m.json() and any(x["id"] == "demo" for x in m.json()["matches"])
+    match_ids = {x["id"] for x in m.json()["matches"]}
+    assert {"demo", "intl-t20", "intl-odi", "intl-test"}.issubset(match_ids)
 
     # Admin simulate
     admin_login = client.post(

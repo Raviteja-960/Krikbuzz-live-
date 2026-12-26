@@ -196,12 +196,13 @@ class WebSocketHub:
     async def on_delivery(self, match_id: str, result: DeliveryResult) -> None:
         await self.broadcast_ball(match_id, result.ball_event)
 
-        # Schedule asynchronous AI commentary (never blocks live WS delivery)
-        ai_service.schedule_ball_commentary(
-            match_id,
-            result.ball_event,
-            on_ready=self._on_commentary_ready,
-        )
+        # Schedule async AI commentary for the primary demo match or matches with active viewers
+        if match_id == "demo" or self.connection_count(match_id) > 0:
+            ai_service.schedule_ball_commentary(
+                match_id,
+                result.ball_event,
+                on_ready=self._on_commentary_ready,
+            )
 
         if result.completed_innings is not None:
             cycle_num, innings_num = result.completed_innings

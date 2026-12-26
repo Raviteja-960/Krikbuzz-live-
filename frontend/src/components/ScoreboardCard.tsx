@@ -259,7 +259,7 @@ export function ScoreboardCard({
               </div>
               <div className="flex items-center justify-between gap-2 px-3 py-2">
                 <span className="font-semibold text-[var(--cb-text-sec)]">Full Card</span>
-                <Link to={`/matches/${match.id}`} className="font-semibold text-[var(--cb-link)] hover:underline">
+                <Link to={`/matches/${match.id}/scorecard`} className="font-semibold text-[var(--cb-link)] hover:underline">
                   View Scorecard →
                 </Link>
               </div>

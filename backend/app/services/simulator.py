@@ -2,6 +2,7 @@ import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Awaitable, Callable, List, Optional
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -85,10 +86,18 @@ class DemoSimulatorManager:
         with factory() as db:
             return reset_match_cycle(db, match_id=match_id)
 
-    def _should_tick_sync(self) -> bool:
+    def _active_simulated_match_ids_sync(self) -> List[str]:
         with SessionLocal() as db:
-            match = db.get(Match, "demo")
-            return bool(match and match.simulator_running and self.acquire_or_renew_lease(db))
+            if not self.acquire_or_renew_lease(db):
+                return []
+            ids = list(
+                db.scalars(
+                    select(Match.id).where(Match.simulator_running.is_(True))
+                )
+            )
+            # Always keep 'demo' first
+            ids.sort(key=lambda mid: (0 if mid == "demo" else 1, mid))
+            return ids
 
     async def emit_delivery(
         self,
@@ -116,16 +125,15 @@ class DemoSimulatorManager:
     async def _run_loop(self) -> None:
         settings = get_settings()
         interval = max(0.5, min(3.0, settings.demo_ball_interval_seconds))
-        logger.info("Demo simulator loop started (interval=%.2fs, instance=%s)", interval, self.instance_id)
+        logger.info("Simulator loop started (interval=%.2fs, instance=%s)", interval, self.instance_id)
 
         while not self._stop_event.is_set():
             try:
-                should_tick = await asyncio.to_thread(self._should_tick_sync)
-
-                if should_tick:
-                    await self.emit_delivery("demo")
+                active_ids = await asyncio.to_thread(self._active_simulated_match_ids_sync)
+                for mid in active_ids:
+                    await self.emit_delivery(mid)
             except Exception as exc:
-                logger.exception("Demo simulator tick error: %s", exc)
+                logger.exception("Simulator tick error: %s", exc)
 
             try:
                 await asyncio.wait_for(self._stop_event.wait(), timeout=interval)
