@@ -16,8 +16,11 @@ import {
 
 function MatchRouteShell({ children }: { children: React.ReactNode }) {
   const { id } = useParams();
+  if (!id || id === 'demo') {
+    return <Layout>{children}</Layout>;
+  }
   return (
-    <MatchProvider matchId={id || 'demo'}>
+    <MatchProvider matchId={id}>
       <Layout>{children}</Layout>
     </MatchProvider>
   );
@@ -27,97 +30,91 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <MatchProvider matchId="demo">
+        <MatchProvider matchId="demo">
+          <Routes>
+            <Route
+              path="/"
+              element={
                 <Layout>
                   <MatchCentrePage />
                 </Layout>
-              </MatchProvider>
-            }
-          />
-          <Route
-            path="/login"
-            element={
-              <MatchProvider matchId="demo">
+              }
+            />
+            <Route
+              path="/login"
+              element={
                 <Layout>
                   <LoginPage />
                 </Layout>
-              </MatchProvider>
-            }
-          />
-          <Route
-            path="/signup"
-            element={
-              <MatchProvider matchId="demo">
+              }
+            />
+            <Route
+              path="/signup"
+              element={
                 <Layout>
                   <SignupPage />
                 </Layout>
-              </MatchProvider>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <MatchProvider matchId="demo">
+              }
+            />
+            <Route
+              path="/admin"
+              element={
                 <Layout>
                   <AdminPage />
                 </Layout>
-              </MatchProvider>
-            }
-          />
-          <Route
-            path="/matches/:id"
-            element={
-              <MatchRouteShell>
-                <MatchDetailPage />
-              </MatchRouteShell>
-            }
-          />
-          <Route
-            path="/matches/:id/commentary"
-            element={
-              <MatchRouteShell>
-                <CommentaryPage />
-              </MatchRouteShell>
-            }
-          />
-          <Route
-            path="/matches/:id/predictions"
-            element={
-              <MatchRouteShell>
-                <PredictionsPage />
-              </MatchRouteShell>
-            }
-          />
-          <Route
-            path="/matches/:id/leaderboard"
-            element={
-              <MatchRouteShell>
-                <LeaderboardPage />
-              </MatchRouteShell>
-            }
-          />
-          <Route
-            path="/matches/:id/chat"
-            element={
-              <MatchRouteShell>
-                <ChatPage />
-              </MatchRouteShell>
-            }
-          />
-          <Route
-            path="/matches/:id/ask"
-            element={
-              <MatchRouteShell>
-                <AskPage />
-              </MatchRouteShell>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+              }
+            />
+            <Route
+              path="/matches/:id"
+              element={
+                <MatchRouteShell>
+                  <MatchDetailPage />
+                </MatchRouteShell>
+              }
+            />
+            <Route
+              path="/matches/:id/commentary"
+              element={
+                <MatchRouteShell>
+                  <CommentaryPage />
+                </MatchRouteShell>
+              }
+            />
+            <Route
+              path="/matches/:id/predictions"
+              element={
+                <MatchRouteShell>
+                  <PredictionsPage />
+                </MatchRouteShell>
+              }
+            />
+            <Route
+              path="/matches/:id/leaderboard"
+              element={
+                <MatchRouteShell>
+                  <LeaderboardPage />
+                </MatchRouteShell>
+              }
+            />
+            <Route
+              path="/matches/:id/chat"
+              element={
+                <MatchRouteShell>
+                  <ChatPage />
+                </MatchRouteShell>
+              }
+            />
+            <Route
+              path="/matches/:id/ask"
+              element={
+                <MatchRouteShell>
+                  <AskPage />
+                </MatchRouteShell>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </MatchProvider>
       </AuthProvider>
     </BrowserRouter>
   );

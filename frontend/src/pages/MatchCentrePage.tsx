@@ -63,7 +63,7 @@ export function MatchCentrePage() {
       <ScoreboardCard detail={detail} balls={balls} onRefresh={refreshMatch} />
 
       {/* Mobile & Tablet Tab Strip */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Match views">
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Match views">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;

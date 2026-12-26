@@ -61,8 +61,10 @@ export function MatchProvider({
   );
 
   const lastSeqRef = useRef<number>(0);
+  const lastCycleRef = useRef<number | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
+  const wicketTimerRef = useRef<number | null>(null);
   const alertsEnabledRef = useRef<boolean>(wicketAlertsEnabled);
   alertsEnabledRef.current = wicketAlertsEnabled;
 
@@ -85,6 +87,7 @@ export function MatchProvider({
         fetchChatHistory(matchId),
       ]);
       setDetail(matchRes);
+      lastCycleRef.current = matchRes.match.current_cycle;
       setBalls(matchRes.recent_balls);
       setLeaderboard(lbRes);
       setChatMessages(chatRes);
@@ -176,9 +179,12 @@ export function MatchProvider({
               setLastSeq(incoming.seq);
             }
 
+            const cycleChanged =
+              lastCycleRef.current !== null && lastCycleRef.current !== incoming.cycle_number;
+            lastCycleRef.current = incoming.cycle_number;
+
             setBalls((prev) => {
               if (prev.some((b) => b.seq === incoming.seq)) return prev;
-              // If new cycle started, keep recent balls from current cycle cleanly
               const sameCycle =
                 prev.length > 0 && prev[prev.length - 1].cycle_number !== incoming.cycle_number
                   ? []
@@ -186,8 +192,16 @@ export function MatchProvider({
               return [...sameCycle, incoming].slice(-40);
             });
 
+            if (cycleChanged && !incoming.is_wicket) {
+              setWicketBanner(null);
+            }
+
             if (incoming.is_wicket) {
               setWicketBanner(incoming);
+              if (wicketTimerRef.current) clearTimeout(wicketTimerRef.current);
+              wicketTimerRef.current = window.setTimeout(() => {
+                setWicketBanner(null);
+              }, 12000);
               if (
                 alertsEnabledRef.current &&
                 typeof Notification !== 'undefined' &&
@@ -199,16 +213,14 @@ export function MatchProvider({
                 });
               }
             }
-
-            // Refresh structured scoreboard summary and batting/bowling cards from authoritative backend
-            fetchMatchDetail(matchId)
-              .then((fresh) => {
-                if (!cancelled) {
-                  setDetail(fresh);
-                  saveOfflineCache(fresh);
-                }
-              })
-              .catch(() => {});
+          } else if (msg.type === 'scoreboard' && msg.detail) {
+            const fresh: MatchDetailResponse = msg.detail;
+            if (lastCycleRef.current !== null && lastCycleRef.current !== fresh.match.current_cycle) {
+              setWicketBanner(null);
+            }
+            lastCycleRef.current = fresh.match.current_cycle;
+            setDetail(fresh);
+            saveOfflineCache(fresh);
           } else if (msg.type === 'commentary') {
             setBalls((prev) =>
               prev.map((b) =>
@@ -269,6 +281,7 @@ export function MatchProvider({
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      if (wicketTimerRef.current) clearTimeout(wicketTimerRef.current);
       if (wsRef.current) wsRef.current.close();
     };
   }, [matchId, refreshMatch, saveOfflineCache]);

@@ -107,23 +107,22 @@ export function ScoreboardCard({
           <div className="mt-1 font-mono-score text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
             {activeInnings ? `${activeInnings.runs}/${activeInnings.wickets}` : '0/0'}
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-300">
-            <span>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
+            <span className="rounded-md bg-slate-900/90 px-2 py-0.5">
               Overs:{' '}
               <strong className="font-mono-score text-white">
                 {activeInnings?.overs ?? '0.0'}
               </strong>{' '}
-              ({activeInnings?.legal_balls ?? 0} legal balls)
+              ({activeInnings?.legal_balls ?? 0}{' '}
+              {(activeInnings?.legal_balls ?? 0) === 1 ? 'legal ball' : 'legal balls'})
             </span>
-            <span className="text-slate-600">•</span>
-            <span>
+            <span className="rounded-md bg-slate-900/90 px-2 py-0.5">
               CRR:{' '}
               <strong className="font-mono-score text-emerald-300">
                 {(activeInnings?.run_rate ?? 0).toFixed(2)}
               </strong>
             </span>
-            <span className="text-slate-600">•</span>
-            <span>
+            <span className="rounded-md bg-slate-900/90 px-2 py-0.5">
               Extras: <strong className="font-mono-score text-white">{activeInnings?.extras ?? 0}</strong>
             </span>
           </div>
@@ -172,10 +171,10 @@ export function ScoreboardCard({
               </span>
             </div>
           )}
-          <div className="border-t border-slate-800 pt-2 flex items-center justify-between text-slate-300">
-            <span className="text-slate-400">Bowling: {currentBowler?.player_name || '—'}</span>
+          <div className="border-t border-slate-800 pt-2 flex items-center justify-between gap-3 text-slate-300">
+            <span className="text-slate-400 truncate">Bowling: {currentBowler?.player_name || '—'}</span>
             {currentBowler && (
-              <span className="font-mono-score text-amber-300">
+              <span className="shrink-0 font-mono-score text-amber-300 whitespace-nowrap">
                 {currentBowler.wickets}-{currentBowler.runs_conceded} ({currentBowler.overs})
               </span>
             )}

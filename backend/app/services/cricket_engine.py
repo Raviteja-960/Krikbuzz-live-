@@ -50,7 +50,7 @@ def build_fallback_commentary(
     """Deterministic fallback commentary strictly derived from ball data."""
     label = f"{over_number - 1}.{ball_in_over}"
     if is_wicket:
-        wtype = wicket_type or "out"
+        wtype = (wicket_type or "out").replace("_", " ")
         return f"[{label}] WICKET! {bowler_name} dismisses {batter_name} ({wtype})."
     if extra_type == "wide":
         return f"[{label}] Wide bowled by {bowler_name}, {extra_runs} extra run(s) added."
@@ -198,7 +198,12 @@ def apply_delivery(
     Persist one cricket delivery atomically inside the active transaction,
     advancing score, overs, strike rotation, wickets, and innings/cycle transitions.
     """
-    match = db.get(Match, match_id)
+    use_row_lock = bool(db.bind and db.bind.dialect.name != "sqlite")
+    match = (
+        db.scalar(select(Match).where(Match.id == match_id).with_for_update())
+        if use_row_lock
+        else db.get(Match, match_id)
+    )
     if not match:
         raise ValueError(f"Match '{match_id}' not found")
 
@@ -422,7 +427,12 @@ def apply_delivery(
 
 def reset_match_cycle(db: Session, match_id: str) -> Match:
     """Admin helper: start a fresh cycle cleanly while preserving monotonic seq."""
-    match = db.get(Match, match_id)
+    use_row_lock = bool(db.bind and db.bind.dialect.name != "sqlite")
+    match = (
+        db.scalar(select(Match).where(Match.id == match_id).with_for_update())
+        if use_row_lock
+        else db.get(Match, match_id)
+    )
     if not match:
         raise ValueError(f"Match '{match_id}' not found")
     _ensure_next_cycle(db, match)

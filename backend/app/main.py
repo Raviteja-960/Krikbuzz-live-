@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect
 
 from app.api.ask import router as ask_router
 from app.api.auth import router as auth_router
@@ -28,7 +29,8 @@ def create_app(init_db_on_startup: bool = True) -> FastAPI:
     async def _app_lifespan(_app: FastAPI):
         simulator_manager.register_callback(ws_hub.on_delivery)
         if init_db_on_startup:
-            Base.metadata.create_all(bind=engine)
+            if not inspect(engine).has_table("users"):
+                Base.metadata.create_all(bind=engine)
             with SessionLocal() as db:
                 seed_all(db)
             simulator_manager.start()
@@ -46,10 +48,11 @@ def create_app(init_db_on_startup: bool = True) -> FastAPI:
         lifespan=_app_lifespan,
     )
 
+    cors_origins = settings.cors_origin_list
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
-        allow_credentials=True,
+        allow_origins=cors_origins,
+        allow_credentials=("*" not in cors_origins),
         allow_methods=["*"],
         allow_headers=["*"],
     )

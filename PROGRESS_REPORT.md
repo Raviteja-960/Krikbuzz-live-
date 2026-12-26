@@ -11,7 +11,7 @@
 - [x] **Phase 5:** Match-specific fan chat (`GET/POST /api/matches/{id}/chat`), per-user `5 msgs / 10s` sliding-window rate limiter (`429`), Gemini AI moderation (`422` abuse block, fail-closed `503` if AI unavailable).
 - [x] **Phase 6:** Non-blocking async Gemini ball commentary (`pending` → `generated`/`fallback`), DB-grounded `POST /api/matches/{id}/ask`, and G2 end-of-innings 3-highlight summary.
 - [x] **Phase 7:** Responsive mobile-first dark sports dashboard in React 19 + Vite + Tailwind CSS v4 with all 10 routes, accessibility attributes, WebSocket status/reconnect badges, PWA offline scorecard cache (`public/sw.js`), wicket browser alerts, and voice Q&A.
-- [x] **Phase 8:** Full unit & contract suite (**17/17 passed** in `pytest`) + real **50-client concurrent WebSocket & reconnect load test** (**500/500 frames**, **0 gaps**, **0 duplicates**, **10.59 ms avg / 15.88 ms p95** latency) + TypeScript/Vite production build (`npm run build` succeeded).
+- [x] **Phase 8:** Full unit & contract suite (**17/17 passed** in `pytest`) + real **50-client concurrent WebSocket & reconnect load test** (**500/500 frames**, **0 gaps**, **0 duplicates**, **9.13 ms avg / 14.55 ms p95** latency) + TypeScript/Vite production build (`npm run build` succeeded).
 - [x] **Phase 9:** Deployment manifests (`render.yaml`, `frontend/vercel.json`, `.env.example` templates) and full 10-document suite created.
 
 ### Remaining External Blockers (Awaiting User Credentials & Cloud Provisioning)

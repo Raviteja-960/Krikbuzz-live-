@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Lock, Target } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -21,12 +21,50 @@ export function PredictionsPanel({ match }: { match: MatchSummary }) {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const prevCycleRef = useRef<number>(match.current_cycle);
+
+  const isOverLocked = useCallback(
+    (inn: number, over: number): boolean => {
+      if (match.status === 'completed') return true;
+      if (inn < match.current_innings) return true;
+      if (inn === match.current_innings) {
+        if (match.next_predictable_over == null) return true;
+        return over < match.next_predictable_over;
+      }
+      return false;
+    },
+    [match.status, match.current_innings, match.next_predictable_over]
+  );
+
   useEffect(() => {
-    setSelectedInnings(match.current_innings);
-    if (match.next_predictable_over) {
-      setSelectedOver(match.next_predictable_over);
+    const cycleChanged = prevCycleRef.current !== match.current_cycle;
+    prevCycleRef.current = match.current_cycle;
+
+    if (cycleChanged) {
+      setSelectedInnings(match.current_innings);
+      setSelectedOver(match.next_predictable_over || 1);
+      return;
     }
-  }, [match.current_innings, match.next_predictable_over, match.current_cycle]);
+
+    // If current selection became locked (or innings finished), move to next available open slot
+    if (isOverLocked(selectedInnings, selectedOver)) {
+      if (match.next_predictable_over != null) {
+        setSelectedInnings(match.current_innings);
+        setSelectedOver(match.next_predictable_over);
+      } else if (match.current_innings === 1 && match.status !== 'completed') {
+        setSelectedInnings(2);
+        setSelectedOver(1);
+      }
+    }
+  }, [
+    match.current_cycle,
+    match.current_innings,
+    match.next_predictable_over,
+    match.status,
+    selectedInnings,
+    selectedOver,
+    isOverLocked,
+  ]);
 
   const loadPredictions = useCallback(async () => {
     if (!user) {
@@ -47,16 +85,6 @@ export function PredictionsPanel({ match }: { match: MatchSummary }) {
   useEffect(() => {
     loadPredictions();
   }, [loadPredictions, match.latest_seq]);
-
-  const isOverLocked = (inn: number, over: number): boolean => {
-    if (match.status === 'completed') return true;
-    if (inn < match.current_innings) return true;
-    if (inn === match.current_innings) {
-      if (match.next_predictable_over == null) return true;
-      return over < match.next_predictable_over;
-    }
-    return false;
-  };
 
   const alreadyPredicted = myPredictions.some(
     (p) => p.innings_number === selectedInnings && p.over_number === selectedOver
@@ -192,7 +220,7 @@ export function PredictionsPanel({ match }: { match: MatchSummary }) {
             <button
               type="submit"
               disabled={submitting || locked || alreadyPredicted}
-              className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-45"
+              className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-400 disabled:border disabled:border-slate-700 disabled:hover:bg-slate-800"
             >
               {submitting
                 ? 'Submitting...'

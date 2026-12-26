@@ -46,7 +46,9 @@ export function AdminPage() {
     setStatusMsg(null);
     try {
       const res = await simulateMatchAction('demo', payload);
-      setStatusMsg(`${label} succeeded (simulatorRunning=${res.simulator_running}).`);
+      setStatusMsg(
+        `${label} succeeded (Auto simulator: ${res.simulator_running ? 'Running' : 'Paused'}).`
+      );
       await refreshMatch();
     } catch (err) {
       setError(extractErrorMessage(err, 'Admin command failed.'));

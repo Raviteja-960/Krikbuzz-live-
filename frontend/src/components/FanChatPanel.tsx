@@ -41,6 +41,11 @@ export function FanChatPanel({
           setNotice({ kind: 'rate', text: msg });
         } else if (status === 422) {
           setNotice({ kind: 'moderation', text: msg });
+        } else if (status === 503) {
+          setNotice({
+            kind: 'error',
+            text: 'Live fan chat moderation is temporarily unavailable. Please try again shortly.',
+          });
         } else {
           setNotice({ kind: 'error', text: msg });
         }

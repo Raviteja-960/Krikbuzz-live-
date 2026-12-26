@@ -1,10 +1,10 @@
 from typing import List, Optional
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.models import AICommentary, Ball, Match, User
 from app.schemas.cricket import (
     BallsSinceResponse,
@@ -15,13 +15,12 @@ from app.schemas.cricket import (
 )
 from app.services.cricket_engine import (
     DeliveryOutcome,
-    apply_delivery,
     ball_to_schema,
     build_match_detail,
     build_match_summary,
-    reset_match_cycle,
 )
 from app.services.simulator import simulator_manager
+from app.services.ws_manager import ws_hub
 
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 
@@ -74,6 +73,7 @@ def get_balls_since(
 @router.post("/{match_id}/simulate", response_model=SimulateResponse)
 async def simulate_match(
     match_id: str,
+    request: Request,
     payload: Optional[SimulateRequest] = Body(default=None),
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
@@ -84,6 +84,7 @@ async def simulate_match(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
 
     req = payload or SimulateRequest()
+    session_factory = getattr(request.app.state, "db_session_factory", SessionLocal)
 
     if req.action == "start":
         match.simulator_running = True
@@ -96,10 +97,11 @@ async def simulate_match(
         return SimulateResponse(status="stopped", simulator_running=False)
 
     if req.action == "reset":
-        match = reset_match_cycle(db, match_id)
+        match = await simulator_manager.reset_cycle(match_id, session_factory=session_factory)
+        await ws_hub.broadcast_scoreboard(match_id)
         return SimulateResponse(status="reset", simulator_running=match.simulator_running)
 
-    # Default action == "step": generate/apply one ball atomically in current session
+    # Default action == "step": serialize with simulator_manager._step_lock to prevent seq collision
     has_override = any(
         val is not None
         for val in (req.runs_batter, req.extra_type, req.extra_runs, req.is_wicket, req.wicket_type)
@@ -114,8 +116,11 @@ async def simulate_match(
             wicket_type=req.wicket_type,
         )
 
-    result = apply_delivery(db, match_id=match_id, outcome=outcome)
-    await simulator_manager.notify_callbacks(match_id, result)
+    result = await simulator_manager.emit_delivery(
+        match_id=match_id,
+        outcome=outcome,
+        session_factory=session_factory,
+    )
     return SimulateResponse(
         status="stepped",
         simulator_running=match.simulator_running,

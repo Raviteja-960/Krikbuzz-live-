@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.logging import logger
 from app.models import Match, ServiceLock
-from app.services.cricket_engine import DeliveryOutcome, DeliveryResult, apply_delivery
+from app.services.cricket_engine import DeliveryOutcome, DeliveryResult, apply_delivery, reset_match_cycle
 
 
 DeliveryCallback = Callable[[str, DeliveryResult], Awaitable[None]]
@@ -74,9 +74,16 @@ class DemoSimulatorManager:
         self,
         match_id: str,
         outcome: Optional[DeliveryOutcome] = None,
+        session_factory=None,
     ) -> DeliveryResult:
-        with SessionLocal() as db:
+        factory = session_factory or SessionLocal
+        with factory() as db:
             return apply_delivery(db, match_id=match_id, outcome=outcome)
+
+    def _reset_cycle_sync(self, match_id: str, session_factory=None) -> Match:
+        factory = session_factory or SessionLocal
+        with factory() as db:
+            return reset_match_cycle(db, match_id=match_id)
 
     def _should_tick_sync(self) -> bool:
         with SessionLocal() as db:
@@ -87,12 +94,17 @@ class DemoSimulatorManager:
         self,
         match_id: str,
         outcome: Optional[DeliveryOutcome] = None,
+        session_factory=None,
     ) -> DeliveryResult:
         """Generate/apply one delivery safely off the event loop and notify registered hooks."""
         async with self._step_lock:
-            result = await asyncio.to_thread(self._emit_delivery_sync, match_id, outcome)
+            result = await asyncio.to_thread(self._emit_delivery_sync, match_id, outcome, session_factory)
             await self.notify_callbacks(match_id, result)
             return result
+
+    async def reset_cycle(self, match_id: str, session_factory=None) -> Match:
+        async with self._step_lock:
+            return await asyncio.to_thread(self._reset_cycle_sync, match_id, session_factory)
 
     async def notify_callbacks(self, match_id: str, result: DeliveryResult) -> None:
         for cb in list(self._callbacks):

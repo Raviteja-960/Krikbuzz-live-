@@ -37,7 +37,7 @@ export function ScorecardTables({
                         {b.is_striker ? ' *' : ''}
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        {b.is_out ? b.dismissal : b.is_striker || b.is_non_striker ? 'not out' : 'not out'}
+                        {b.is_out ? (b.dismissal || 'out').replace(/_/g, ' ') : 'not out'}
                       </div>
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono-score font-bold text-white">{b.runs}</td>

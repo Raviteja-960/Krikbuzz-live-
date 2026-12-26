@@ -6,9 +6,10 @@ from fastapi import WebSocket
 
 from app.core.database import SessionLocal
 from app.core.logging import logger
+from app.models import Match
 from app.schemas.cricket import BallEvent
 from app.services.ai_service import ai_service
-from app.services.cricket_engine import DeliveryResult
+from app.services.cricket_engine import DeliveryResult, build_match_detail
 from app.services.prediction_service import get_match_leaderboard
 
 
@@ -164,6 +165,34 @@ class WebSocketHub:
             },
         )
 
+    def _load_scoreboard_and_leaderboard_sync(
+        self, match_id: str, include_leaderboard: bool
+    ) -> tuple[dict | None, list | None]:
+        with self.db_session_factory() as db:
+            match = db.get(Match, match_id)
+            detail_payload = build_match_detail(db, match).model_dump(mode="json") if match else None
+            lb_payload = (
+                [row.model_dump(mode="json") for row in get_match_leaderboard(db, match_id)]
+                if include_leaderboard
+                else None
+            )
+            return detail_payload, lb_payload
+
+    async def broadcast_scoreboard(self, match_id: str) -> None:
+        if self.connection_count(match_id) == 0:
+            return
+        try:
+            detail_payload, _ = await asyncio.to_thread(
+                self._load_scoreboard_and_leaderboard_sync, match_id, False
+            )
+            if detail_payload is not None:
+                await self.broadcast_event(
+                    match_id,
+                    {"type": "scoreboard", "matchId": match_id, "detail": detail_payload},
+                )
+        except Exception as exc:
+            logger.warning("Failed to broadcast scoreboard update: %s", exc)
+
     async def on_delivery(self, match_id: str, result: DeliveryResult) -> None:
         await self.broadcast_ball(match_id, result.ball_event)
 
@@ -183,16 +212,24 @@ class WebSocketHub:
                 on_ready=self._on_innings_summary_ready,
             )
 
-        if result.completed_over is not None and self.connection_count(match_id) > 0:
+        if self.connection_count(match_id) > 0:
             try:
-                with self.db_session_factory() as db:
-                    entries = [row.model_dump(mode="json") for row in get_match_leaderboard(db, match_id)]
-                await self.broadcast_event(
-                    match_id,
-                    {"type": "leaderboard", "matchId": match_id, "leaderboard": entries},
+                include_lb = result.completed_over is not None
+                detail_payload, lb_payload = await asyncio.to_thread(
+                    self._load_scoreboard_and_leaderboard_sync, match_id, include_lb
                 )
+                if detail_payload is not None:
+                    await self.broadcast_event(
+                        match_id,
+                        {"type": "scoreboard", "matchId": match_id, "detail": detail_payload},
+                    )
+                if lb_payload is not None:
+                    await self.broadcast_event(
+                        match_id,
+                        {"type": "leaderboard", "matchId": match_id, "leaderboard": lb_payload},
+                    )
             except Exception as exc:
-                logger.warning("Failed to broadcast leaderboard update: %s", exc)
+                logger.warning("Failed to broadcast post-ball state update: %s", exc)
 
 
 ws_hub = WebSocketHub()
