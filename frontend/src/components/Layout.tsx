@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Activity,
   Bell,
   BellOff,
+  Download,
   LogOut,
   MessageSquare,
   Moon,
@@ -35,6 +36,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
   } = useMatch();
   const location = useLocation();
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    setInstallPrompt(null);
+  };
 
   useEffect(() => {
     dismissWicketBanner();
@@ -257,6 +274,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
               })}
             </div>
             <div className="hidden lg:flex items-center gap-2 shrink-0 text-[11px] text-white/80 whitespace-nowrap">
+              {installPrompt && (
+                <button
+                  type="button"
+                  onClick={handleInstallPwa}
+                  className="inline-flex items-center gap-1 rounded bg-[#009270] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#028062]"
+                >
+                  <Download className="h-3 w-3" />
+                  Install App
+                </button>
+              )}
               <span className="rounded bg-white/10 px-2 py-0.5">
                 Simulated • {activeMatch?.format || 'IPL T20'} • Cycle #{activeMatch?.current_cycle ?? 1}
               </span>

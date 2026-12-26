@@ -3,6 +3,92 @@ import { Bot, Sparkles } from 'lucide-react';
 import { ballBadgeStyle } from './ScoreboardCard';
 import type { BallEvent, InningsSummary, OverSummaryItem } from '../types/cricket';
 
+export function ManhattanChart({ overs }: { overs: OverSummaryItem[] }) {
+  if (!overs || overs.length === 0) return null;
+  const displayed = overs.slice(-15);
+  const maxRuns = Math.max(12, ...displayed.map((o) => o.runs));
+  const width = 420;
+  const height = 135;
+  const padX = 24;
+  const padTop = 20;
+  const padBottom = 22;
+  const chartH = height - padTop - padBottom;
+  const slotW = (width - padX * 2) / displayed.length;
+  const barW = Math.min(24, Math.max(10, slotW * 0.62));
+
+  return (
+    <div className="mb-4 rounded-lg border border-[var(--cb-border-strong)] bg-[var(--cb-subtle)] p-3">
+      <div className="flex items-center justify-between text-xs mb-2">
+        <span className="font-bold text-[var(--cb-text)]">Manhattan Over Runs</span>
+        <span className="text-[11px] text-[var(--cb-text-muted)]">
+          Bars = runs/over • Red dots = wickets
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full h-32 overflow-visible"
+        role="img"
+        aria-label="Manhattan over runs bar chart"
+      >
+        <line
+          x1={padX}
+          y1={padTop + chartH}
+          x2={width - padX}
+          y2={padTop + chartH}
+          stroke="var(--cb-border-strong)"
+          strokeWidth="1"
+        />
+        {displayed.map((ov, idx) => {
+          const barH = Math.max(4, (ov.runs / maxRuns) * chartH);
+          const x = padX + idx * slotW + (slotW - barW) / 2;
+          const y = padTop + chartH - barH;
+          const fillColor = !ov.is_completed
+            ? '#0579bc'
+            : ov.runs >= 11
+            ? '#c569e6'
+            : '#009270';
+
+          return (
+            <g key={`${ov.innings_number}-${ov.over_number}`}>
+              <rect x={x} y={y} width={barW} height={barH} rx={3} fill={fillColor} />
+              <text
+                x={x + barW / 2}
+                y={y - 4}
+                textAnchor="middle"
+                fontSize="9"
+                fontWeight="700"
+                fill="var(--cb-text)"
+              >
+                {ov.runs}
+              </text>
+              {ov.wickets > 0 &&
+                Array.from({ length: Math.min(3, ov.wickets) }, (_, wi) => (
+                  <circle
+                    key={wi}
+                    cx={x + barW / 2}
+                    cy={Math.max(6, y - 15 - wi * 7)}
+                    r={3.2}
+                    fill="#e90b37"
+                  />
+                ))}
+              <text
+                x={x + barW / 2}
+                y={padTop + chartH + 13}
+                textAnchor="middle"
+                fontSize="9"
+                fill="var(--cb-text-muted)"
+              >
+                O{ov.over_number}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+
 export function OverSummaryCard({ over }: { over: OverSummaryItem }) {
   return (
     <div className="my-2 rounded-lg border border-[var(--cb-border-strong)] bg-[var(--cb-subtle)] p-3 text-xs">

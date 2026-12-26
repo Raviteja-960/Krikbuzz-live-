@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Mic, MicOff, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Mic, MicOff, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { askMatchAI, extractErrorMessage } from '../services/api';
 
 const SAMPLE_QUESTIONS = [
@@ -21,8 +21,27 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<QAItem[]>([]);
   const [listening, setListening] = useState(false);
+  const [speakReplies, setSpeakReplies] = useState<boolean>(false);
 
-  const submitQuestion = async (qText: string) => {
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  useEffect(() => {
+    return () => {
+      if (canSpeak) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [canSpeak]);
+
+  const speakText = (text: string) => {
+    if (!canSpeak) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.02;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const submitQuestion = async (qText: string, forceSpeak = false) => {
     const cleaned = qText.trim();
     if (!cleaned || loading) return;
     setError(null);
@@ -34,6 +53,9 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
         ...prev,
       ]);
       setQuestion('');
+      if (forceSpeak || speakReplies) {
+        speakText(res.answer);
+      }
     } catch (err) {
       setError(extractErrorMessage(err, 'Failed to query Ask the Match AI.'));
     } finally {
@@ -63,7 +85,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
       const transcript = event.results?.[0]?.[0]?.transcript;
       if (transcript) {
         setQuestion(transcript);
-        submitQuestion(transcript);
+        submitQuestion(transcript, true);
       }
     };
     recognition.onerror = () => {
@@ -76,14 +98,35 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
 
   return (
     <div className="rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[var(--cb-border)] bg-[var(--cb-subtle)] px-3.5 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--cb-border)] bg-[var(--cb-subtle)] px-3.5 py-2">
         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--cb-text)]">
           <Sparkles className="h-4 w-4 text-[var(--cb-brand)]" />
           Ask the Match AI
         </div>
-        <span className="rounded-full bg-[var(--cb-brand-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--cb-brand)]">
-          Live DB Grounded
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canSpeak && (
+            <button
+              type="button"
+              onClick={() => {
+                if (speakReplies) window.speechSynthesis.cancel();
+                setSpeakReplies((v) => !v);
+              }}
+              aria-label={speakReplies ? 'Disable auto voice readout' : 'Enable auto voice readout'}
+              title={speakReplies ? 'Voice Read-Aloud ON' : 'Enable Voice Read-Aloud'}
+              className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                speakReplies
+                  ? 'bg-[var(--cb-brand)] text-white'
+                  : 'border border-[var(--cb-border-strong)] bg-[var(--cb-card)] text-[var(--cb-text-sec)]'
+              }`}
+            >
+              {speakReplies ? <Volume2 className="h-3 w-3 shrink-0" /> : <VolumeX className="h-3 w-3 shrink-0" />}
+              <span>{speakReplies ? 'Voice On' : 'Read'}</span>
+            </button>
+          )}
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--cb-brand-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--cb-brand)]">
+            DB Grounded
+          </span>
+        </div>
       </div>
 
       <div className="p-3.5 space-y-3">
@@ -164,7 +207,20 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
                 key={idx}
                 className="rounded border border-[var(--cb-border)] bg-[var(--cb-subtle)] p-2.5 text-xs space-y-1"
               >
-                <div className="font-semibold text-[var(--cb-link)]">Q: {item.question}</div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-semibold text-[var(--cb-link)]">Q: {item.question}</div>
+                  {canSpeak && (
+                    <button
+                      type="button"
+                      onClick={() => speakText(item.answer)}
+                      aria-label="Listen to answer"
+                      title="Speak answer"
+                      className="shrink-0 rounded p-1 text-[var(--cb-text-sec)] hover:text-[var(--cb-brand)]"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
                 <p className="text-[var(--cb-text)] leading-relaxed">{item.answer}</p>
                 <div className="text-[10px] text-[var(--cb-text-muted)]">Source: {item.source}</div>
               </div>

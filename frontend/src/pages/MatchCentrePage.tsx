@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AskMatchPanel } from '../components/AskMatchPanel';
-import { CommentaryFeed, OverSummaryCard } from '../components/CommentaryFeed';
+import { CommentaryFeed, ManhattanChart, OverSummaryCard } from '../components/CommentaryFeed';
 import { FanChatPanel } from '../components/FanChatPanel';
 import { LeaderboardPanel } from '../components/LeaderboardPanel';
 import { MatchCardsStrip } from '../components/MatchCardsStrip';
@@ -139,6 +139,7 @@ export function MatchCentrePage() {
           )}
           {tab === 'overs' && (
             <div className="space-y-2">
+              <ManhattanChart overs={detail.over_summaries || []} />
               {overSummariesDesc.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[var(--cb-text-muted)]">
                   No overs bowled yet in this cycle.
@@ -195,6 +196,7 @@ export function MatchCentrePage() {
               />
             ) : tab === 'overs' ? (
               <div className="space-y-2">
+                <ManhattanChart overs={detail.over_summaries || []} />
                 {overSummariesDesc.length === 0 ? (
                   <div className="p-8 text-center text-sm text-[var(--cb-text-muted)]">
                     No overs bowled yet in this cycle.

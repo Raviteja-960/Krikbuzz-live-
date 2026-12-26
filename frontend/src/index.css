@@ -91,3 +91,70 @@ html.dark {
 .animate-live-dot {
   animation: pulse-live 1.5s ease-in-out infinite;
 }
+
+/* Broadcast Scoreboard Event Animations (4, 6, Wicket, Score Pop) */
+@keyframes cb-score-pop {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  45% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes cb-four-sweep {
+  0% { transform: translateX(-100%); opacity: 0; }
+  20% { opacity: 0.95; }
+  80% { opacity: 0.85; }
+  100% { transform: translateX(120%); opacity: 0; }
+}
+
+@keyframes cb-six-arc {
+  0% { transform: translate(-24px, 14px) scale(0.6) rotate(-18deg); opacity: 0; }
+  30% { transform: translate(0px, -6px) scale(1.12) rotate(0deg); opacity: 1; }
+  70% { transform: translate(12px, -10px) scale(1.04) rotate(8deg); opacity: 1; }
+  100% { transform: translate(28px, 6px) scale(0.9) rotate(14deg); opacity: 0; }
+}
+
+@keyframes cb-wicket-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-5px) rotate(-0.4deg); }
+  30% { transform: translateX(5px) rotate(0.4deg); }
+  45% { transform: translateX(-4px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+@keyframes cb-banner-in {
+  0% { transform: translateY(-8px) scale(0.96); opacity: 0; }
+  15% { transform: translateY(0) scale(1.02); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.animate-score-pop {
+  animation: cb-score-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-four-sweep {
+  animation: cb-four-sweep 1.4s ease-out forwards;
+}
+
+.animate-six-arc {
+  animation: cb-six-arc 1.8s ease-out forwards;
+}
+
+.animate-wicket-shake {
+  animation: cb-wicket-shake 0.52s ease-in-out;
+}
+
+.animate-banner-in {
+  animation: cb-banner-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-dot,
+  .animate-score-pop,
+  .animate-four-sweep,
+  .animate-six-arc,
+  .animate-wicket-shake,
+  .animate-banner-in {
+    animation: none !important;
+  }
+}

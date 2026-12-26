@@ -7,6 +7,7 @@ import {
   fetchMatches,
 } from '../services/api';
 import { buildMatchWebSocketUrl } from '../services/ws';
+import { playCricketEventSound } from '../utils/soundFx';
 import type {
   BallEvent,
   ChatMessageItem,
@@ -16,6 +17,12 @@ import type {
 } from '../types/cricket';
 
 export type WsConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'offline';
+
+export interface BallFlashEvent {
+  key: number;
+  kind: 'four' | 'six' | 'wicket';
+  ball: BallEvent;
+}
 
 interface MatchContextValue {
   matchId: string;
@@ -30,8 +37,11 @@ interface MatchContextValue {
   error: string | null;
   isOfflineCache: boolean;
   wicketAlertsEnabled: boolean;
+  soundEnabled: boolean;
   wicketBanner: BallEvent | null;
+  latestEventFlash: BallFlashEvent | null;
   toggleWicketAlerts: () => Promise<void>;
+  toggleSound: () => void;
   dismissWicketBanner: () => void;
   refreshMatch: () => Promise<void>;
 }
@@ -60,8 +70,12 @@ export function MatchProvider({
   const [error, setError] = useState<string | null>(null);
   const [isOfflineCache, setIsOfflineCache] = useState<boolean>(false);
   const [wicketBanner, setWicketBanner] = useState<BallEvent | null>(null);
+  const [latestEventFlash, setLatestEventFlash] = useState<BallFlashEvent | null>(null);
   const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState<boolean>(
     () => localStorage.getItem('krikbuzz_wicket_alerts') === 'true'
+  );
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(
+    () => localStorage.getItem('krikbuzz_sound_fx') === 'true'
   );
 
   const lastSeqRef = useRef<number>(0);
@@ -70,8 +84,11 @@ export function MatchProvider({
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const wicketTimerRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
   const alertsEnabledRef = useRef<boolean>(wicketAlertsEnabled);
   alertsEnabledRef.current = wicketAlertsEnabled;
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
 
   const saveOfflineCache = useCallback(
     (nextDetail: MatchDetailResponse) => {
@@ -150,6 +167,14 @@ export function MatchProvider({
     localStorage.setItem('krikbuzz_wicket_alerts', 'true');
   }, [wicketAlertsEnabled]);
 
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem('krikbuzz_sound_fx', String(next));
+      return next;
+    });
+  }, []);
+
   const dismissWicketBanner = useCallback(() => setWicketBanner(null), []);
 
   useEffect(() => {
@@ -159,6 +184,7 @@ export function MatchProvider({
     setLastSeq(0);
     setBalls([]);
     setWicketBanner(null);
+    setLatestEventFlash(null);
     setLoading(true);
     refreshMatch();
   }, [matchId, refreshMatch]);
@@ -205,6 +231,8 @@ export function MatchProvider({
           const msg = JSON.parse(event.data);
           if (msg.type === 'ball' && msg.ball) {
             const incoming: BallEvent = msg.ball;
+            const prevLatestSeq = lastSeqRef.current;
+            const isLiveNewBall = prevLatestSeq > 0 && incoming.seq > prevLatestSeq;
             if (incoming.seq > lastSeqRef.current) {
               lastSeqRef.current = incoming.seq;
               setLastSeq(incoming.seq);
@@ -227,6 +255,29 @@ export function MatchProvider({
 
             if (cycleOrInningsChanged && !incoming.is_wicket) {
               setWicketBanner(null);
+            }
+
+            // Trigger distinct broadcast animations for live 4s, 6s, and Wickets
+            if (isLiveNewBall) {
+              const flashKind: 'four' | 'six' | 'wicket' | null = incoming.is_wicket
+                ? 'wicket'
+                : incoming.runs_batter === 6
+                ? 'six'
+                : incoming.runs_batter === 4
+                ? 'four'
+                : null;
+
+              if (flashKind) {
+                setLatestEventFlash({ key: incoming.seq, kind: flashKind, ball: incoming });
+                if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+                flashTimerRef.current = window.setTimeout(() => {
+                  setLatestEventFlash((cur) => (cur?.key === incoming.seq ? null : cur));
+                }, 2600);
+
+                if (soundEnabledRef.current) {
+                  playCricketEventSound(flashKind);
+                }
+              }
             }
 
             if (incoming.is_wicket) {
@@ -322,6 +373,7 @@ export function MatchProvider({
       window.removeEventListener('offline', handleOffline);
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       if (wicketTimerRef.current) clearTimeout(wicketTimerRef.current);
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
       if (wsRef.current) wsRef.current.close();
     };
   }, [matchId, refreshMatch, saveOfflineCache]);
@@ -341,8 +393,11 @@ export function MatchProvider({
         error,
         isOfflineCache,
         wicketAlertsEnabled,
+        soundEnabled,
         wicketBanner,
+        latestEventFlash,
         toggleWicketAlerts,
+        toggleSound,
         dismissWicketBanner,
         refreshMatch,
       }}
