@@ -58,37 +58,40 @@ export function FanChatPanel({
   };
 
   return (
-    <div className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
-      <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-4 py-3">
-        <div className="flex items-center gap-2 text-sm font-bold text-white">
-          <MessageSquare className="h-4 w-4 text-emerald-400" />
+    <div className="flex flex-col rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] overflow-hidden">
+      <div className="flex items-center justify-between border-b border-[var(--cb-border)] bg-[var(--cb-subtle)] px-3.5 py-2">
+        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--cb-text)]">
+          <MessageSquare className="h-4 w-4 text-[var(--cb-brand)]" />
           Live Fan Chat
         </div>
-        <span className="text-[11px] text-slate-400">AI Moderated • Max 5 msgs / 10s</span>
+        <span className="text-[11px] text-[var(--cb-text-muted)]">AI Moderated • 5/10s</span>
       </div>
 
-      <div className="h-72 overflow-y-auto p-3 space-y-2.5">
+      <div className="h-60 overflow-y-auto p-3 space-y-2 bg-[var(--cb-card)]">
         {messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-xs text-slate-400">
+          <div className="flex h-full items-center justify-center text-xs text-[var(--cb-text-muted)]">
             No messages yet. Cheer for your team!
           </div>
         ) : (
           messages.map((m) => (
-            <div key={m.id} className="rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2">
+            <div
+              key={m.id}
+              className="rounded border border-[var(--cb-border)] bg-[var(--cb-subtle)] px-3 py-1.5"
+            >
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-emerald-300">{m.user_name}</span>
+                  <span className="font-bold text-[var(--cb-brand)]">{m.user_name}</span>
                   {m.user_role === 'admin' && (
-                    <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[9px] uppercase text-indigo-300">
+                    <span className="rounded bg-[var(--cb-brand)] px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
                       Admin
                     </span>
                   )}
                 </div>
-                <span className="text-slate-500">
+                <span className="text-[var(--cb-text-muted)]">
                   {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-200 break-words">{m.text}</p>
+              <p className="mt-0.5 text-xs text-[var(--cb-text)] break-words">{m.text}</p>
             </div>
           ))
         )}
@@ -98,12 +101,12 @@ export function FanChatPanel({
       {notice && (
         <div
           role="alert"
-          className={`mx-3 mb-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
+          className={`mx-3 mb-2 flex items-start gap-2 rounded border px-3 py-2 text-xs ${
             notice.kind === 'moderation'
-              ? 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+              ? 'border-[#e90b37]/40 bg-[#e90b37]/10 text-[#e90b37]'
               : notice.kind === 'rate'
-              ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-              : 'border-slate-700 bg-slate-800 text-slate-200'
+              ? 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200'
+              : 'border-[var(--cb-border-strong)] bg-[var(--cb-subtle)] text-[var(--cb-text)]'
           }`}
         >
           {notice.kind === 'moderation' ? (
@@ -115,10 +118,10 @@ export function FanChatPanel({
         </div>
       )}
 
-      <div className="border-t border-slate-800 p-3 bg-slate-950/50">
+      <div className="border-t border-[var(--cb-border)] p-2.5 bg-[var(--cb-subtle)]">
         {!user ? (
-          <div className="text-center text-xs text-slate-400">
-            <Link to="/login" className="font-semibold text-emerald-400 hover:underline">
+          <div className="text-center text-xs text-[var(--cb-text-sec)]">
+            <Link to="/login" className="font-bold text-[var(--cb-link)] hover:underline">
               Log in
             </Link>{' '}
             to join the live fan chat.
@@ -134,14 +137,14 @@ export function FanChatPanel({
               maxLength={500}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Say something about the match..."
-              className="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              placeholder="Have your say..."
+              className="flex-1 rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] px-3 py-1.5 text-xs text-[var(--cb-text)] placeholder-[var(--cb-text-muted)] focus:border-[var(--cb-brand)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !text.trim()}
               aria-label="Send chat message"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded bg-[var(--cb-brand)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--cb-brand-hover)] disabled:opacity-45"
             >
               <Send className="h-3.5 w-3.5" />
               <span>{sending ? '...' : 'Send'}</span>

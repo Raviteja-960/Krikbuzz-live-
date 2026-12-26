@@ -2,7 +2,7 @@
 
 ## 1. Automated Unit & Contract Test Suite (`pytest`)
 - **Command:** `.\.venv\Scripts\pytest.exe -v` (in `C:\Krikbuzz\backend`)
-- **Result:** **17 passed, 0 failed** (`14.10s`)
+- **Result:** **17 passed, 0 failed** (`17.08s`)
 - **Database Engine Used Locally:** Isolated temporary SQLite database per test (`tmp_path`), with Alembic schema migration (`0001_initial_schema`) verified separately via `alembic upgrade head`.
 
 ### Verified Test Matrix
@@ -29,14 +29,14 @@
   - `clients_with_gaps`: `0`
   - `clients_with_duplicates`: `0`
   - `clients_missing_tail`: `0`
-  - `live_latency_ms_min`: `4.69 ms`
-  - `live_latency_ms_avg`: `9.13 ms`
-  - `live_latency_ms_p95`: `14.55 ms`
-  - `live_latency_ms_max`: `17.81 ms`
+  - `live_latency_ms_min`: `4.31 ms`
+  - `live_latency_ms_avg`: `9.36 ms`
+  - `live_latency_ms_p95`: `14.69 ms`
+  - `live_latency_ms_max`: `16.21 ms`
 
 ### Limitations & Production Caveat
 - Localhost loopback latency excludes public internet TLS/network RTT; re-run `python tests/load_test_ws.py --url https://<your-live-domain> --clients 50` against the deployed host after Phase 9 deployment.
 
 ## 3. Frontend Production Build Verification
 - **Command:** `npm run build` (`tsc -b && vite build` in `C:\Krikbuzz\frontend`)
-- **Result:** Passed (`1666 modules transformed`, `dist/index.html` `1.14 kB`, `dist/assets/index-pdm53_mH.css` `40.83 kB`, `dist/assets/index-D9HlJiAw.js` `404.79 kB`).
+- **Result:** Passed (`1667 modules transformed`, `dist/index.html` `1.12 kB`, `dist/assets/index-VAVlx3mY.css` `32.12 kB`, `dist/assets/index-D43Pisvi.js` `421.48 kB`).

@@ -14,20 +14,20 @@ function MatchSectionShell({ title, children }: { title: string; children: React
   const { detail, balls, loading, refreshMatch } = useMatch();
 
   if (loading && !detail) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-slate-900 border border-slate-800" />;
+    return <div className="h-64 animate-pulse rounded border border-[var(--cb-border)] bg-[var(--cb-card)]" />;
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          className="inline-flex items-center gap-1.5 rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] px-3 py-1.5 text-xs font-semibold text-[var(--cb-text)] hover:border-[var(--cb-brand)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Match Centre
         </Link>
-        <h1 className="text-base font-extrabold text-white">{title}</h1>
+        <h2 className="text-sm sm:text-base font-bold text-[var(--cb-text)]">{title}</h2>
       </div>
 
       {detail && <ScoreboardCard detail={detail} balls={balls} onRefresh={refreshMatch} />}
@@ -38,34 +38,57 @@ function MatchSectionShell({ title, children }: { title: string; children: React
 
 export function MatchDetailPage() {
   const { detail } = useMatch();
+  const activeInnings = detail
+    ? detail.match.innings.find((i) => i.innings_number === detail.match.current_innings) ||
+      detail.match.innings[detail.match.innings.length - 1]
+    : undefined;
+  const battingTeam =
+    detail && activeInnings
+      ? activeInnings.batting_team_id === detail.match.team1.id
+        ? detail.match.team1
+        : detail.match.team2
+      : undefined;
+
   return (
-    <MatchSectionShell title="Match Details & Full Scorecard">
+    <MatchSectionShell title="Full Scorecard & Match Facts">
       {detail ? (
-        <div className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
             {detail.match.innings.map((inn) => (
-              <div key={inn.innings_number} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-white">
+              <div
+                key={inn.innings_number}
+                className="rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] p-4"
+              >
+                <div className="flex items-center justify-between text-xs font-bold text-[var(--cb-text)]">
                   <span>
                     Innings {inn.innings_number}: {inn.batting_team_short} vs {inn.bowling_team_short}
                   </span>
-                  <span className="font-mono-score text-emerald-300">
-                    {inn.runs}/{inn.wickets} ({inn.overs})
+                  <span className="font-mono-score text-[var(--cb-brand)]">
+                    {inn.runs}-{inn.wickets} ({inn.overs})
                   </span>
                 </div>
-                <div className="mt-2 text-xs text-slate-400">
+                <div className="mt-1.5 text-xs text-[var(--cb-text-sec)]">
                   Run Rate: {inn.run_rate.toFixed(2)} • Extras: {inn.extras}
                   {inn.target_runs ? ` • Target: ${inn.target_runs}` : ''}
                 </div>
                 {inn.ai_summary && (
-                  <pre className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-950/70 p-3 font-sans text-xs text-slate-200">
+                  <pre className="mt-2.5 whitespace-pre-wrap rounded border border-[var(--cb-border)] bg-[var(--cb-subtle)] p-2.5 font-sans text-xs text-[var(--cb-text)]">
                     {inn.ai_summary}
                   </pre>
                 )}
               </div>
             ))}
           </div>
-          <ScorecardTables batting={detail.batting_card} bowling={detail.bowling_card} />
+
+          <ScorecardTables
+            batting={detail.batting_card}
+            bowling={detail.bowling_card}
+            activeInnings={activeInnings}
+            teamName={battingTeam?.name}
+            extrasDetail={detail.extras_detail}
+            fallOfWickets={detail.fall_of_wickets}
+            yetToBat={detail.yet_to_bat}
+          />
         </div>
       ) : null}
     </MatchSectionShell>
@@ -76,8 +99,12 @@ export function CommentaryPage() {
   const { detail, balls } = useMatch();
   return (
     <MatchSectionShell title="Ball-by-Ball Commentary">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4">
-        <CommentaryFeed balls={balls} innings={detail?.match.innings || []} />
+      <div className="rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] p-4">
+        <CommentaryFeed
+          balls={balls}
+          innings={detail?.match.innings || []}
+          overSummaries={detail?.over_summaries || []}
+        />
       </div>
     </MatchSectionShell>
   );

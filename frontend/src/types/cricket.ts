@@ -53,10 +53,47 @@ export interface BowlerStat {
   player_name: string;
   overs: string;
   legal_balls: number;
+  maidens: number;
   runs_conceded: number;
   wickets: number;
+  noballs: number;
+  wides: number;
   economy: number;
   is_current: boolean;
+}
+
+export interface ExtrasDetail {
+  total: number;
+  wides: number;
+  noballs: number;
+  byes: number;
+  legbyes: number;
+}
+
+export interface FallOfWicketItem {
+  wicket_number: number;
+  score: string;
+  over: string;
+  batter_name: string;
+  dismissal: string;
+}
+
+export interface KeyStatsSummary {
+  partnership_runs: number;
+  partnership_balls: number;
+  last_over_runs?: number | null;
+  last_over_number?: number | null;
+}
+
+export interface OverSummaryItem {
+  innings_number: number;
+  over_number: number;
+  runs: number;
+  wickets: number;
+  score_after: string;
+  bowler_name: string;
+  balls_tokens: string[];
+  is_completed: boolean;
 }
 
 export interface BallEvent {
@@ -115,6 +152,11 @@ export interface MatchDetailResponse {
   batting_card: BatterStat[];
   bowling_card: BowlerStat[];
   recent_balls: BallEvent[];
+  extras_detail: ExtrasDetail;
+  fall_of_wickets: FallOfWicketItem[];
+  yet_to_bat: string[];
+  key_stats: KeyStatsSummary;
+  over_summaries: OverSummaryItem[];
 }
 
 export type BucketOption = '0-5' | '6-10' | '11+';

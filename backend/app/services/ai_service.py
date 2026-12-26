@@ -160,8 +160,8 @@ class AIService:
                 "overs": ball_event.score_overs,
             }
             prompt = (
-                "You are a live cricket commentator. Write ONE crisp commentary sentence (max 24 words) "
-                "describing this single delivery.\n"
+                "You are a live Cricbuzz cricket commentator. Write ONE crisp commentary sentence (max 24 words) "
+                "formatted as '<Bowler> to <Batter>, <outcome>, <short description>'.\n"
                 "STRICT RULES:\n"
                 "1. Use ONLY the facts in the JSON below.\n"
                 "2. Do NOT invent player statistics, pitch conditions, crowd reactions not implied, or past balls.\n"

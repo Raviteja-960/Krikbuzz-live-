@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, MessageSquare, Radio, Sparkles, Target, Trophy } from 'lucide-react';
 import { AskMatchPanel } from '../components/AskMatchPanel';
-import { CommentaryFeed } from '../components/CommentaryFeed';
+import { CommentaryFeed, OverSummaryCard } from '../components/CommentaryFeed';
 import { FanChatPanel } from '../components/FanChatPanel';
 import { LeaderboardPanel } from '../components/LeaderboardPanel';
 import { PredictionsPanel } from '../components/PredictionsPanel';
@@ -10,19 +9,19 @@ import { ScoreboardCard } from '../components/ScoreboardCard';
 import { ScorecardTables } from '../components/ScorecardTables';
 import { useMatch } from '../context/MatchContext';
 
-type MobileTab = 'commentary' | 'scorecard' | 'predict' | 'leaderboard' | 'chat' | 'ask';
+type CentreTab = 'live' | 'scorecard' | 'overs' | 'predict' | 'leaderboard' | 'chat' | 'ask';
 
 export function MatchCentrePage() {
   const { detail, balls, leaderboard, chatMessages, loading, error, refreshMatch } = useMatch();
-  const [tab, setTab] = useState<MobileTab>('commentary');
+  const [tab, setTab] = useState<CentreTab>('live');
 
   if (loading && !detail) {
     return (
       <div className="space-y-4">
-        <div className="h-52 animate-pulse rounded-2xl bg-slate-900 border border-slate-800" />
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="h-80 animate-pulse rounded-2xl bg-slate-900 border border-slate-800 lg:col-span-2" />
-          <div className="h-80 animate-pulse rounded-2xl bg-slate-900 border border-slate-800" />
+        <div className="h-52 animate-pulse rounded border border-[var(--cb-border)] bg-[var(--cb-card)]" />
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="h-80 animate-pulse rounded border border-[var(--cb-border)] bg-[var(--cb-card)] lg:col-span-8" />
+          <div className="h-80 animate-pulse rounded border border-[var(--cb-border)] bg-[var(--cb-card)] lg:col-span-4" />
         </div>
       </div>
     );
@@ -30,12 +29,12 @@ export function MatchCentrePage() {
 
   if (!detail) {
     return (
-      <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center space-y-3">
-        <p className="text-sm text-rose-200">{error || 'Unable to load live match.'}</p>
+      <div className="rounded border border-[#e90b37]/30 bg-[#e90b37]/10 p-6 text-center space-y-3">
+        <p className="text-sm text-[#e90b37]">{error || 'Unable to load live match.'}</p>
         <button
           type="button"
           onClick={refreshMatch}
-          className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950"
+          className="rounded bg-[var(--cb-brand)] px-4 py-2 text-xs font-bold text-white"
         >
           Retry
         </button>
@@ -43,90 +42,185 @@ export function MatchCentrePage() {
     );
   }
 
-  const tabs: { id: MobileTab; label: string; icon: typeof Radio }[] = [
-    { id: 'commentary', label: 'Commentary', icon: Radio },
-    { id: 'scorecard', label: 'Scorecard', icon: Activity },
-    { id: 'predict', label: 'Predict', icon: Target },
-    { id: 'leaderboard', label: 'Ranks', icon: Trophy },
-    { id: 'chat', label: 'Chat', icon: MessageSquare },
-    { id: 'ask', label: 'Ask AI', icon: Sparkles },
+  const activeInnings =
+    detail.match.innings.find((i) => i.innings_number === detail.match.current_innings) ||
+    detail.match.innings[detail.match.innings.length - 1];
+  const battingTeam =
+    activeInnings?.batting_team_id === detail.match.team1.id ? detail.match.team1 : detail.match.team2;
+
+  const desktopTabs: { id: CentreTab; label: string }[] = [
+    { id: 'live', label: 'Live' },
+    { id: 'scorecard', label: 'Scorecard' },
+    { id: 'overs', label: 'Overs' },
   ];
 
+  const mobileTabs: { id: CentreTab; label: string }[] = [
+    { id: 'live', label: 'Live' },
+    { id: 'scorecard', label: 'Scorecard' },
+    { id: 'overs', label: 'Overs' },
+    { id: 'predict', label: 'Predict' },
+    { id: 'leaderboard', label: 'Ranks' },
+    { id: 'chat', label: 'Chat' },
+    { id: 'ask', label: 'Ask AI' },
+  ];
+
+  const overSummariesDesc = [...(detail.over_summaries || [])].reverse();
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {error && (
-        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+        <div
+          role="status"
+          className="rounded border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-200"
+        >
           {error}
         </div>
       )}
 
       <ScoreboardCard detail={detail} balls={balls} onRefresh={refreshMatch} />
 
-      {/* Mobile & Tablet Tab Strip */}
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Match views">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(t.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                active
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'bg-slate-900 text-slate-300 border border-slate-800'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Mobile Single-Panel View */}
-      <div className="lg:hidden">
-        {tab === 'commentary' && <CommentaryFeed balls={balls} innings={detail.match.innings} />}
-        {tab === 'scorecard' && (
-          <ScorecardTables batting={detail.batting_card} bowling={detail.bowling_card} />
-        )}
-        {tab === 'predict' && <PredictionsPanel match={detail.match} />}
-        {tab === 'leaderboard' && <LeaderboardPanel entries={leaderboard} />}
-        {tab === 'chat' && <FanChatPanel matchId={detail.match.id} messages={chatMessages} />}
-        {tab === 'ask' && <AskMatchPanel matchId={detail.match.id} />}
-      </div>
-
-      {/* Desktop Full Broadcast Grid */}
-      <div className="hidden lg:grid lg:grid-cols-12 lg:gap-5">
-        <div className="lg:col-span-5 space-y-5">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4">
-            <CommentaryFeed balls={balls} innings={detail.match.innings} />
-          </div>
-          <ScorecardTables batting={detail.batting_card} bowling={detail.bowling_card} />
+      {/* Mobile Tabbed View (< 1024px) */}
+      <div className="lg:hidden rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] overflow-hidden">
+        <div
+          className="no-scrollbar flex border-b border-[var(--cb-border)] overflow-x-auto px-2"
+          role="tablist"
+          aria-label="Match views"
+        >
+          {mobileTabs.map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(t.id)}
+                className={`shrink-0 px-3 py-2.5 text-xs transition whitespace-nowrap ${
+                  active
+                    ? 'border-b-[3px] border-[var(--cb-brand)] font-bold text-[var(--cb-brand)]'
+                    : 'font-medium text-[var(--cb-text-sec)] hover:text-[var(--cb-text)]'
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="lg:col-span-4 space-y-5">
+        <div className="p-3.5">
+          {tab === 'live' && (
+            <CommentaryFeed
+              balls={balls}
+              innings={detail.match.innings}
+              overSummaries={detail.over_summaries}
+            />
+          )}
+          {tab === 'scorecard' && (
+            <ScorecardTables
+              batting={detail.batting_card}
+              bowling={detail.bowling_card}
+              activeInnings={activeInnings}
+              teamName={battingTeam.name}
+              extrasDetail={detail.extras_detail}
+              fallOfWickets={detail.fall_of_wickets}
+              yetToBat={detail.yet_to_bat}
+            />
+          )}
+          {tab === 'overs' && (
+            <div className="space-y-2">
+              {overSummariesDesc.length === 0 ? (
+                <div className="p-6 text-center text-xs text-[var(--cb-text-muted)]">
+                  No overs bowled yet in this cycle.
+                </div>
+              ) : (
+                overSummariesDesc.map((ov) => (
+                  <OverSummaryCard key={`${ov.innings_number}-${ov.over_number}`} over={ov} />
+                ))
+              )}
+            </div>
+          )}
+          {tab === 'predict' && <PredictionsPanel match={detail.match} />}
+          {tab === 'leaderboard' && <LeaderboardPanel entries={leaderboard} />}
+          {tab === 'chat' && <FanChatPanel matchId={detail.match.id} messages={chatMessages} />}
+          {tab === 'ask' && <AskMatchPanel matchId={detail.match.id} />}
+        </div>
+      </div>
+
+      {/* Desktop Cricbuzz 2-Column Match Body (67% Left Main / 33% Right Sidebar) */}
+      <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 items-start">
+        <div className="lg:col-span-8 rounded border border-[var(--cb-border-strong)] bg-[var(--cb-card)] overflow-hidden">
+          <div className="flex border-b border-[var(--cb-border)] px-4" role="tablist" aria-label="Main match panels">
+            {desktopTabs.map((t) => {
+              const active = (tab === 'scorecard' || tab === 'overs' ? tab : 'live') === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(t.id)}
+                  className={`px-4 py-2.5 text-sm transition ${
+                    active
+                      ? 'border-b-[3px] border-[var(--cb-brand)] font-bold text-[var(--cb-brand)]'
+                      : 'font-medium text-[var(--cb-text-sec)] hover:text-[var(--cb-text)]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-4">
+            {tab === 'scorecard' ? (
+              <ScorecardTables
+                batting={detail.batting_card}
+                bowling={detail.bowling_card}
+                activeInnings={activeInnings}
+                teamName={battingTeam.name}
+                extrasDetail={detail.extras_detail}
+                fallOfWickets={detail.fall_of_wickets}
+                yetToBat={detail.yet_to_bat}
+              />
+            ) : tab === 'overs' ? (
+              <div className="space-y-2">
+                {overSummariesDesc.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-[var(--cb-text-muted)]">
+                    No overs bowled yet in this cycle.
+                  </div>
+                ) : (
+                  overSummariesDesc.map((ov) => (
+                    <OverSummaryCard key={`${ov.innings_number}-${ov.over_number}`} over={ov} />
+                  ))
+                )}
+              </div>
+            ) : (
+              <CommentaryFeed
+                balls={balls}
+                innings={detail.match.innings}
+                overSummaries={detail.over_summaries}
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Cricbuzz Right Sidebar */}
+        <aside className="lg:col-span-4 space-y-4">
           <PredictionsPanel match={detail.match} />
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <LeaderboardPanel entries={leaderboard.slice(0, 6)} />
             <div className="text-right">
               <Link
                 to={`/matches/${detail.match.id}/leaderboard`}
-                className="text-xs font-medium text-emerald-400 hover:underline"
+                className="text-xs font-semibold text-[var(--cb-link)] hover:underline"
               >
                 View full leaderboard →
               </Link>
             </div>
           </div>
-        </div>
-
-        <div className="lg:col-span-3 space-y-5">
-          <FanChatPanel matchId={detail.match.id} messages={chatMessages} />
           <AskMatchPanel matchId={detail.match.id} />
-        </div>
+          <FanChatPanel matchId={detail.match.id} messages={chatMessages} />
+        </aside>
       </div>
     </div>
   );

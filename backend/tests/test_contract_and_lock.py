@@ -65,6 +65,13 @@ def test_required_rest_contract_shapes(client):
     assert balls.status_code == 200
     assert "balls" in balls.json() and len(balls.json()["balls"]) == 1
 
+    # GET /api/matches/demo detail includes Cricbuzz match-centre stats
+    detail = client.get("/api/matches/demo")
+    assert detail.status_code == 200
+    d_json = detail.json()
+    for key in ("extras_detail", "fall_of_wickets", "yet_to_bat", "key_stats", "over_summaries"):
+        assert key in d_json
+
     # GET /api/matches/demo/leaderboard
     lb = client.get("/api/matches/demo/leaderboard")
     assert lb.status_code == 200 and "leaderboard" in lb.json()

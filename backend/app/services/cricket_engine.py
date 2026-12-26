@@ -12,9 +12,13 @@ from app.schemas.cricket import (
     BallEvent,
     BatterStat,
     BowlerStat,
+    ExtrasDetail,
+    FallOfWicketItem,
     InningsSummary,
+    KeyStatsSummary,
     MatchDetailResponse,
     MatchSummary,
+    OverSummaryItem,
     TeamSummary,
 )
 
@@ -47,26 +51,28 @@ def build_fallback_commentary(
     over_number: int,
     ball_in_over: int,
 ) -> str:
-    """Deterministic fallback commentary strictly derived from ball data."""
-    label = f"{over_number - 1}.{ball_in_over}"
+    """Deterministic Cricbuzz-style fallback commentary strictly derived from ball data."""
     if is_wicket:
         wtype = (wicket_type or "out").replace("_", " ")
-        return f"[{label}] WICKET! {bowler_name} dismisses {batter_name} ({wtype})."
+        return f"{bowler_name} to {batter_name}, OUT! {batter_name} is dismissed ({wtype})."
     if extra_type == "wide":
-        return f"[{label}] Wide bowled by {bowler_name}, {extra_runs} extra run(s) added."
+        return f"{bowler_name} to {batter_name}, wide, {extra_runs} extra run(s) added."
     if extra_type == "noball":
         if runs_batter > 0:
-            return f"[{label}] No-ball from {bowler_name}! {batter_name} scores {runs_batter} plus 1 extra."
-        return f"[{label}] No-ball from {bowler_name}, 1 extra run to the batting side."
+            return f"{bowler_name} to {batter_name}, NO BALL, {runs_batter} run(s) plus 1 extra."
+        return f"{bowler_name} to {batter_name}, NO BALL, 1 extra run to the batting side."
     if extra_type in ("bye", "legbye"):
-        return f"[{label}] {extra_runs} {extra_type} run(s) off {bowler_name}."
+        base = "leg bye" if extra_type == "legbye" else "bye"
+        label = base if extra_runs == 1 else f"{base}s"
+        return f"{bowler_name} to {batter_name}, {extra_runs} {label}."
     if runs_batter == 6:
-        return f"[{label}] SIX! {batter_name} launches {bowler_name} cleanly over the ropes."
+        return f"{bowler_name} to {batter_name}, SIX! Launched cleanly over the ropes."
     if runs_batter == 4:
-        return f"[{label}] FOUR! {batter_name} finds the boundary off {bowler_name}."
+        return f"{bowler_name} to {batter_name}, FOUR! Timed away to the boundary."
     if runs_batter == 0:
-        return f"[{label}] Dot ball. {bowler_name} keeps {batter_name} quiet."
-    return f"[{label}] {batter_name} takes {runs_batter} run(s) off {bowler_name}."
+        return f"{bowler_name} to {batter_name}, no run, keeps it tight."
+    unit = "run" if runs_batter == 1 else "runs"
+    return f"{bowler_name} to {batter_name}, {runs_batter} {unit}."
 
 
 @dataclass
@@ -511,12 +517,22 @@ def compute_batting_and_bowling_cards(
                 "legal_balls": 0,
                 "runs_conceded": 0,
                 "wickets": 0,
+                "noballs": 0,
+                "wides": 0,
+                "overs_map": {},
             }
         bowl = bowlers[b.bowler_name]
+        over_entry = bowl["overs_map"].setdefault(b.over_number, {"legal": 0, "conceded": 0})
         if b.is_legal:
             bowl["legal_balls"] += 1
+            over_entry["legal"] += 1
+        if b.extra_type == "noball":
+            bowl["noballs"] += 1
+        elif b.extra_type == "wide":
+            bowl["wides"] += 1
         if b.extra_type not in ("bye", "legbye"):
             bowl["runs_conceded"] += b.total_runs
+            over_entry["conceded"] += b.total_runs
         if b.is_wicket and b.wicket_type != "run_out":
             bowl["wickets"] += 1
 
@@ -553,8 +569,13 @@ def compute_batting_and_bowling_cards(
             player_name=name,
             overs=format_overs(stat["legal_balls"]),
             legal_balls=stat["legal_balls"],
+            maidens=sum(
+                1 for ov in stat["overs_map"].values() if ov["legal"] == 6 and ov["conceded"] == 0
+            ),
             runs_conceded=stat["runs_conceded"],
             wickets=stat["wickets"],
+            noballs=stat["noballs"],
+            wides=stat["wides"],
             economy=compute_run_rate(stat["runs_conceded"], stat["legal_balls"]),
             is_current=(not innings.is_completed and name == current_bowler_name),
         )
@@ -647,7 +668,111 @@ def build_match_summary(db: Session, match: Match) -> MatchSummary:
     )
 
 
-def build_match_detail(db: Session, match: Match, recent_limit: int = 24) -> MatchDetailResponse:
+def _ball_short_token(b: Ball) -> str:
+    if b.is_wicket:
+        return "W"
+    if b.extra_type == "wide":
+        return f"{b.total_runs}Wd"
+    if b.extra_type == "noball":
+        return f"{b.total_runs}Nb"
+    if b.extra_type == "bye":
+        return f"{b.total_runs}B"
+    if b.extra_type == "legbye":
+        return f"{b.total_runs}Lb"
+    return str(b.runs_batter)
+
+
+def compute_cricbuzz_innings_extras(
+    db: Session,
+    match: Match,
+    innings: Optional[Innings],
+    batting_card: List[BatterStat],
+) -> tuple[ExtrasDetail, List[FallOfWicketItem], List[str], KeyStatsSummary, List[OverSummaryItem]]:
+    """Compute extras breakdown, Fall of Wickets, Yet to Bat, Key Stats, and Over Summaries."""
+    if not innings:
+        return ExtrasDetail(), [], [], KeyStatsSummary(), []
+
+    innings_balls = list(
+        db.scalars(
+            select(Ball)
+            .where(
+                Ball.match_id == match.id,
+                Ball.cycle_number == match.current_cycle,
+                Ball.innings_number == innings.innings_number,
+            )
+            .order_by(Ball.seq.asc())
+        )
+    )
+
+    extras = ExtrasDetail(
+        total=innings.extras,
+        wides=sum(b.extra_runs for b in innings_balls if b.extra_type == "wide"),
+        noballs=sum(b.extra_runs for b in innings_balls if b.extra_type == "noball"),
+        byes=sum(b.extra_runs for b in innings_balls if b.extra_type == "bye"),
+        legbyes=sum(b.extra_runs for b in innings_balls if b.extra_type == "legbye"),
+    )
+
+    fow: List[FallOfWicketItem] = []
+    partnership_runs = 0
+    partnership_balls = 0
+    over_groups: Dict[int, List[Ball]] = {}
+
+    for b in innings_balls:
+        over_groups.setdefault(b.over_number, []).append(b)
+        if b.is_wicket:
+            w_num = len(fow) + 1
+            fow.append(
+                FallOfWicketItem(
+                    wicket_number=w_num,
+                    score=f"{b.score_runs}-{b.score_wickets}",
+                    over=b.score_overs,
+                    batter_name=b.dismissed_player_name or b.batter_name,
+                    dismissal=f"{(b.wicket_type or 'out').replace('_', ' ')} b {b.bowler_name}",
+                )
+            )
+            partnership_runs = 0
+            partnership_balls = 0
+        else:
+            partnership_runs += b.total_runs
+            if b.extra_type != "wide":
+                partnership_balls += 1
+
+    over_summaries: List[OverSummaryItem] = []
+    for ov_num in sorted(over_groups.keys()):
+        ov_balls = over_groups[ov_num]
+        legal_in_ov = sum(1 for b in ov_balls if b.is_legal)
+        last_b = ov_balls[-1]
+        over_summaries.append(
+            OverSummaryItem(
+                innings_number=innings.innings_number,
+                over_number=ov_num,
+                runs=sum(b.total_runs for b in ov_balls),
+                wickets=sum(1 for b in ov_balls if b.is_wicket),
+                score_after=f"{last_b.score_runs}-{last_b.score_wickets}",
+                bowler_name=last_b.bowler_name,
+                balls_tokens=[_ball_short_token(b) for b in ov_balls],
+                is_completed=(legal_in_ov == 6 or innings.is_completed),
+            )
+        )
+
+    completed_overs = [o for o in over_summaries if o.is_completed]
+    last_completed = completed_overs[-1] if completed_overs else (over_summaries[-1] if over_summaries else None)
+
+    key_stats = KeyStatsSummary(
+        partnership_runs=partnership_runs,
+        partnership_balls=partnership_balls,
+        last_over_runs=last_completed.runs if last_completed else None,
+        last_over_number=last_completed.over_number if last_completed else None,
+    )
+
+    batting_roster = _get_team_roster(db, innings.batting_team_id)
+    batted_names = {b.player_name for b in batting_card}
+    yet_to_bat = [p.name for p in batting_roster if p.name not in batted_names]
+
+    return extras, fow, yet_to_bat, key_stats, over_summaries
+
+
+def build_match_detail(db: Session, match: Match, recent_limit: int = 36) -> MatchDetailResponse:
     summary = build_match_summary(db, match)
     active_innings = db.scalar(
         select(Innings).where(
@@ -657,6 +782,9 @@ def build_match_detail(db: Session, match: Match, recent_limit: int = 24) -> Mat
         )
     )
     batting_card, bowling_card = compute_batting_and_bowling_cards(db, match, active_innings)
+    extras_detail, fow, yet_to_bat, key_stats, over_summaries = compute_cricbuzz_innings_extras(
+        db, match, active_innings, batting_card
+    )
 
     balls = list(
         db.scalars(
@@ -680,4 +808,9 @@ def build_match_detail(db: Session, match: Match, recent_limit: int = 24) -> Mat
         batting_card=batting_card,
         bowling_card=bowling_card,
         recent_balls=[ball_to_schema(b, commentary_map.get(b.seq)) for b in balls],
+        extras_detail=extras_detail,
+        fall_of_wickets=fow,
+        yet_to_bat=yet_to_bat,
+        key_stats=key_stats,
+        over_summaries=over_summaries,
     )

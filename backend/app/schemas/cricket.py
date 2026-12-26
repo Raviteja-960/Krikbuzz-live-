@@ -50,10 +50,47 @@ class BowlerStat(BaseModel):
     player_name: str
     overs: str
     legal_balls: int
+    maidens: int = 0
     runs_conceded: int
     wickets: int
+    noballs: int = 0
+    wides: int = 0
     economy: float
     is_current: bool = False
+
+
+class ExtrasDetail(BaseModel):
+    total: int = 0
+    wides: int = 0
+    noballs: int = 0
+    byes: int = 0
+    legbyes: int = 0
+
+
+class FallOfWicketItem(BaseModel):
+    wicket_number: int
+    score: str
+    over: str
+    batter_name: str
+    dismissal: str
+
+
+class KeyStatsSummary(BaseModel):
+    partnership_runs: int = 0
+    partnership_balls: int = 0
+    last_over_runs: Optional[int] = None
+    last_over_number: Optional[int] = None
+
+
+class OverSummaryItem(BaseModel):
+    innings_number: int
+    over_number: int
+    runs: int
+    wickets: int
+    score_after: str
+    bowler_name: str
+    balls_tokens: List[str]
+    is_completed: bool
 
 
 class BallEvent(BaseModel):
@@ -112,6 +149,11 @@ class MatchDetailResponse(BaseModel):
     batting_card: List[BatterStat]
     bowling_card: List[BowlerStat]
     recent_balls: List[BallEvent]
+    extras_detail: ExtrasDetail = Field(default_factory=ExtrasDetail)
+    fall_of_wickets: List[FallOfWicketItem] = Field(default_factory=list)
+    yet_to_bat: List[str] = Field(default_factory=list)
+    key_stats: KeyStatsSummary = Field(default_factory=KeyStatsSummary)
+    over_summaries: List[OverSummaryItem] = Field(default_factory=list)
 
 
 class BallsSinceResponse(BaseModel):

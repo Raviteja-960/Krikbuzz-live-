@@ -62,6 +62,7 @@ export function MatchProvider({
 
   const lastSeqRef = useRef<number>(0);
   const lastCycleRef = useRef<number | null>(null);
+  const lastInningsRef = useRef<number | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const wicketTimerRef = useRef<number | null>(null);
@@ -88,6 +89,7 @@ export function MatchProvider({
       ]);
       setDetail(matchRes);
       lastCycleRef.current = matchRes.match.current_cycle;
+      lastInningsRef.current = matchRes.match.current_innings;
       setBalls(matchRes.recent_balls);
       setLeaderboard(lbRes);
       setChatMessages(chatRes);
@@ -179,9 +181,11 @@ export function MatchProvider({
               setLastSeq(incoming.seq);
             }
 
-            const cycleChanged =
-              lastCycleRef.current !== null && lastCycleRef.current !== incoming.cycle_number;
+            const cycleOrInningsChanged =
+              (lastCycleRef.current !== null && lastCycleRef.current !== incoming.cycle_number) ||
+              (lastInningsRef.current !== null && lastInningsRef.current !== incoming.innings_number);
             lastCycleRef.current = incoming.cycle_number;
+            lastInningsRef.current = incoming.innings_number;
 
             setBalls((prev) => {
               if (prev.some((b) => b.seq === incoming.seq)) return prev;
@@ -192,7 +196,7 @@ export function MatchProvider({
               return [...sameCycle, incoming].slice(-40);
             });
 
-            if (cycleChanged && !incoming.is_wicket) {
+            if (cycleOrInningsChanged && !incoming.is_wicket) {
               setWicketBanner(null);
             }
 
@@ -215,10 +219,14 @@ export function MatchProvider({
             }
           } else if (msg.type === 'scoreboard' && msg.detail) {
             const fresh: MatchDetailResponse = msg.detail;
-            if (lastCycleRef.current !== null && lastCycleRef.current !== fresh.match.current_cycle) {
+            const changed =
+              (lastCycleRef.current !== null && lastCycleRef.current !== fresh.match.current_cycle) ||
+              (lastInningsRef.current !== null && lastInningsRef.current !== fresh.match.current_innings);
+            if (changed) {
               setWicketBanner(null);
             }
             lastCycleRef.current = fresh.match.current_cycle;
+            lastInningsRef.current = fresh.match.current_innings;
             setDetail(fresh);
             saveOfflineCache(fresh);
           } else if (msg.type === 'commentary') {

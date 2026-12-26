@@ -1,14 +1,56 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
+  --cb-page: #ecf0f1;
+  --cb-card: #ffffff;
+  --cb-subtle: #f9fafb;
+  --cb-footer: #f0f0f0;
+  --cb-border: #ecebeb;
+  --cb-border-strong: #d7dfe5;
+  --cb-text: #111827;
+  --cb-text-sec: #525252;
+  --cb-text-muted: #737373;
+  --cb-link: #1866db;
+  --cb-brand: #009270;
+  --cb-brand-hover: #028062;
+  --cb-brand-tint: #e6f5ef;
+  --cb-pill-inactive: #cfe0db;
+  --cb-ticker: #333333;
+  --cb-live: #e90b37;
+  --cb-four: #0579bc;
+  --cb-six: #c569e6;
+  --cb-complete: #1866db;
+}
+
+html.dark {
   color-scheme: dark;
+  --cb-page: #060b14;
+  --cb-card: #0b1424;
+  --cb-subtle: #111c30;
+  --cb-footer: #0f172a;
+  --cb-border: #1e293b;
+  --cb-border-strong: #334155;
+  --cb-text: #f1f5f9;
+  --cb-text-sec: #cbd5e1;
+  --cb-text-muted: #94a3b8;
+  --cb-link: #38bdf8;
+  --cb-brand: #009270;
+  --cb-brand-hover: #028062;
+  --cb-brand-tint: rgba(0, 146, 112, 0.2);
+  --cb-pill-inactive: #1e293b;
+  --cb-ticker: #131c2e;
+  --cb-live: #fb7185;
+  --cb-four: #38bdf8;
+  --cb-six: #c084fc;
+  --cb-complete: #60a5fa;
 }
 
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #060b14;
-    color: #f1f5f9;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--cb-page);
+    color: var(--cb-text);
   }
 
   .font-mono-score {
@@ -18,7 +60,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #334155 #0b1220;
+    scrollbar-color: var(--cb-border-strong) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -26,18 +68,9 @@
     height: 6px;
   }
 
-  *::-webkit-scrollbar-track {
-    background: #0b1220;
-    border-radius: 9999px;
-  }
-
   *::-webkit-scrollbar-thumb {
-    background: #334155;
+    background: var(--cb-border-strong);
     border-radius: 9999px;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background: #475569;
   }
 }
 
