@@ -11,9 +11,9 @@
 - [x] **Phase 6 (M5):** Match-specific fan chat, `5/10s` per-user sliding-window rate limiter (`429`), Gemini moderation (`422` block, fail-closed `503`).
 - [x] **Phase 7 (M6):** Asynchronous non-blocking AI ball commentary, DB-grounded Ask the Match Q&A with refusal guardrails, G2 3-highlight innings summaries.
 - [x] **Phase 8 (M7):** Responsive Cricbuzz Classic + Dark Toggle React PWA, custom `/auth-bg.jpg` login/signup backdrop, `4`/`6`/`Wicket` animations, Chase RRR bar, Manhattan SVG chart, Voice Q&A + Read-Aloud, SFX toggle, Wicket push alerts.
-- [x] **Phase 9:** Full `pytest` suite (`18/18` passed), 50-client WS load test (`500/500` frames, `0` gaps, `6.62 ms` avg), `npm run build` verified, Git history & file secret scan passed, `SECURITY_REVIEW.md` created.
-- [x] **Phase 11–13 Prep:** Branch aligned to `main`, `origin` set to `https://github.com/Raviteja-960/Krikbuzz-live-.git`, full 13-doc set + `SUBMISSION_DETAILS.md` (`559 <= 600` char description) + 20-minute `WALKTHROUGH_GUIDE.md` ready.
+- [x] **Phase 9:** Full `pytest` suite (`19/19` passed), 50-client WS load test (`500/500` frames, `0` gaps, `7.52 ms` avg / `12.07 ms` p95), `npm run build` verified, Git history & file secret scan passed, `SECURITY_REVIEW.md` created.
+- [x] **Phase 10–13 Prep:** Branch aligned to `main`, `origin` set to `https://github.com/Raviteja-960/Krikbuzz-live-.git`, root `.env.example`, hardened `render.yaml`, complete beginner-friendly `DEPLOYMENT_GUIDE.md`, `SUBMISSION_DETAILS.md` (`559 <= 600` char description), 20-minute `WALKTHROUGH_GUIDE.md`, and `FINAL_HANDOVER.md` ready.
 
 ### Remaining External Steps
-- [ ] **GitHub Push (`origin/main`):** Requires GitHub authentication for `Raviteja-960` (official browser login flow).
-- [ ] **Cloud Deployment & Live Verification:** Requires hosted PostgreSQL `DATABASE_URL`, `GEMINI_API_KEY`, and Render deployment login, followed by live `/api/health`, incognito browser QA, live Gemini moderation/Q&A test, and live `load_test_ws.py --url https://<LIVE_URL> --clients 50`.
+- [ ] **GitHub Push (`origin/main`):** Manual push via VS Code Source Control to `https://github.com/Raviteja-960/Krikbuzz-live-`.
+- [ ] **Cloud Deployment & Live Verification:** Connect repo in Render Blueprint (`render.yaml`), configure private `GEMINI_API_KEY`, `ADMIN_PASSWORD`, and PostgreSQL `DATABASE_URL` (Render Postgres or Neon), verify live `/api/health`, incognito browser QA, live Gemini moderation/Q&A test, and live `load_test_ws.py --url https://<LIVE_URL> --clients 50`.

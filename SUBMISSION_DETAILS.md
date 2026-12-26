@@ -23,9 +23,9 @@ Next, I plan to add Redis pub/sub for multi-instance WebSocket scaling and expan
 - [ ] Live URL deployed & verified
 - [ ] Live `GET /api/health` returns `{"status":"ok"}`
 - [x] Authentication & roles verified locally (`fan` vs `admin`)
-- [x] M1–M7 implemented and verified locally (`18/18` pytest + browser QA)
+- [x] M1–M7 implemented and verified locally (`19/19` pytest + browser QA)
 - [x] WebSocket replay tested (`0` gaps, `0` duplicates)
-- [x] 50-client load test executed locally (`6.62 ms` avg, `9.61 ms` p95) — *re-run against Live URL after deploy*
+- [x] 50-client load test executed locally (`7.52 ms` avg, `12.07 ms` p95) — *re-run against Live URL after deploy*
 - [ ] Live AI commentary verified with real `GEMINI_API_KEY`
 - [ ] Live Ask the Match verified with real `GEMINI_API_KEY`
 - [ ] Live AI chat moderation (`422` / `201`) verified with real `GEMINI_API_KEY`

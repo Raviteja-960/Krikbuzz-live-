@@ -70,13 +70,19 @@ class AIService:
         self._commentary_semaphore = asyncio.Semaphore(3)
         self._tasks: set[asyncio.Task] = set()
         self.db_session_factory = SessionLocal
+        self._cached_api_key: str = ""
+        self._cached_client: Optional[genai.Client] = None
 
     def _build_client(self) -> Optional[genai.Client]:
         settings = get_settings()
         api_key = settings.gemini_api_key.strip()
         if not api_key:
             return None
-        return genai.Client(api_key=api_key)
+        if self._cached_client is not None and self._cached_api_key == api_key:
+            return self._cached_client
+        self._cached_client = genai.Client(api_key=api_key)
+        self._cached_api_key = api_key
+        return self._cached_client
 
     async def _generate_text(self, prompt: str, timeout_seconds: float = 6.0, temperature: float = 0.2) -> str:
         settings = get_settings()

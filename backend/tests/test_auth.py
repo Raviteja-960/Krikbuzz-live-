@@ -107,3 +107,24 @@ def test_seeded_demo_fan_login_cannot_simulate(client):
         headers={"Authorization": f"Bearer {data['token']}"},
     )
     assert sim.status_code == 403
+
+
+def test_production_startup_rejects_default_jwt_secret(monkeypatch):
+    import pytest
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("JWT_SECRET", "dev-only-insecure-secret-change-in-production-32bytes")
+    get_settings.cache_clear()
+    try:
+        app = create_app(init_db_on_startup=False)
+        from fastapi.testclient import TestClient
+
+        with pytest.raises(RuntimeError, match="JWT_SECRET"):
+            with TestClient(app):
+                pass
+    finally:
+        monkeypatch.delenv("ENVIRONMENT", raising=False)
+        monkeypatch.delenv("JWT_SECRET", raising=False)
+        get_settings.cache_clear()

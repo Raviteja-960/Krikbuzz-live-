@@ -27,11 +27,11 @@ def create_app(init_db_on_startup: bool = True) -> FastAPI:
 
     @asynccontextmanager
     async def _app_lifespan(_app: FastAPI):
-        if (
-            settings.environment.lower() == "production"
-            and settings.jwt_secret.startswith("dev-only-insecure-secret")
-        ):
-            raise RuntimeError("JWT_SECRET must be set to a strong secret in production")
+        if settings.environment.lower() == "production":
+            if settings.jwt_secret.startswith("dev-only-insecure-secret"):
+                raise RuntimeError("JWT_SECRET must be set to a strong secret in production")
+            if not settings.admin_password.strip():
+                raise RuntimeError("ADMIN_PASSWORD must be configured in production")
         simulator_manager.register_callback(ws_hub.on_delivery)
         if init_db_on_startup:
             if not inspect(engine).has_table("users"):
@@ -77,14 +77,17 @@ def create_app(init_db_on_startup: bool = True) -> FastAPI:
         if assets_dir.is_dir():
             app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
 
+        dist_root = dist_dir.resolve()
+
         @app.get("/{full_path:path}", include_in_schema=False)
         def serve_spa(full_path: str):
             if full_path.startswith("api/") or full_path == "api" or full_path.startswith("ws"):
                 raise HTTPException(status_code=404, detail="Not found")
-            candidate = dist_dir / full_path
-            if full_path and candidate.is_file():
-                return FileResponse(str(candidate))
-            return FileResponse(str(dist_dir / "index.html"))
+            if full_path:
+                candidate = (dist_root / full_path).resolve()
+                if candidate.is_relative_to(dist_root) and candidate.is_file():
+                    return FileResponse(str(candidate))
+            return FileResponse(str(dist_root / "index.html"))
 
     return app
 

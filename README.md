@@ -11,7 +11,7 @@
 ## Key Features & Completion Status
 - **M1 Auth & Roles (`Complete`):** JWT Bearer auth, bcrypt password hashing (`rounds=12`), server-enforced `fan` & `admin` roles, production `JWT_SECRET` guard, custom hero artwork on `/login` & `/signup`.
 - **M2 Live Feed & Score Engine (`Complete`):** Strictly increasing integer `seq` per match, legal vs illegal delivery math (`wide`, `noball`, `bye`, `legbye`), over/run-rate calculations, Cricbuzz-style `Key Stats`, `Extras`, `Fall of Wickets`, `Yet to Bat`, and `Over Summaries`.
-- **M3 Native WebSockets & Replay (`Complete`):** `/ws?matchId=<id>&since=<seq>` with subscribe-before-query lossless replay; verified with 50 concurrent clients locally (`500/500` frames, `0` gaps, `9.88 ms` avg latency).
+- **M3 Native WebSockets & Replay (`Complete`):** `/ws?matchId=<id>&since=<seq>` with subscribe-before-query lossless replay; verified with 50 concurrent clients locally (`500/500` frames, `0` gaps, `7.52 ms` avg / `12.07 ms` p95 latency).
 - **M4 Over Predictions & Leaderboard (`Complete`):** `0-5`, `6-10`, `11+` predictions locked once the over starts, unique-per-over DB constraint, atomic `10 / 3 / 0` scoring, live leaderboard updates.
 - **M5 Fan Chat, Rate Limit & Moderation (`Implemented — Live Gemini Key Pending`):** `5 msgs / 10s` per-user sliding window (`HTTP 429`), fail-closed Gemini moderation (`HTTP 422` abuse rejection, `HTTP 503` if AI unavailable).
 - **M6 AI Ball Commentary & Ask the Match (`Implemented — Live Gemini Key Pending`):** Asynchronous non-blocking ball commentary (`pending` → `generated`/`fallback`), DB-computed Ask the Match Q&A with strict refusal guardrails.
@@ -51,7 +51,7 @@ cd C:\Krikbuzz\backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-## Environment Variables (`backend/.env.example`)
+## Environment Variables ([`.env.example`](.env.example) & [`backend/.env.example`](backend/.env.example))
 - `DATABASE_URL`: PostgreSQL URL (`postgresql+psycopg://...`) or SQLite fallback (`sqlite:///./krikbuzz_dev.db`)
 - `JWT_SECRET`: Strong random 32+ byte secret (required override in `production`)
 - `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD`: Seeded admin account configuration
@@ -82,4 +82,4 @@ cd C:\Krikbuzz\backend
 - All code and documentation were authored and verified using Google Antigravity with full architectural, security, and contract testing review.
 
 ## Documentation Index
-[ARCHITECTURE.md](ARCHITECTURE.md) • [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) • [API_DOCUMENTATION.md](API_DOCUMENTATION.md) • [WEBSOCKET_DOCUMENTATION.md](WEBSOCKET_DOCUMENTATION.md) • [AI_FEATURES.md](AI_FEATURES.md) • [TESTING_REPORT.md](TESTING_REPORT.md) • [SECURITY_REVIEW.md](SECURITY_REVIEW.md) • [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) • [WALKTHROUGH_GUIDE.md](WALKTHROUGH_GUIDE.md) • [SUBMISSION_DETAILS.md](SUBMISSION_DETAILS.md) • [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md) • [PROJECT_STATUS.md](PROJECT_STATUS.md) • [PROGRESS_REPORT.md](PROGRESS_REPORT.md)
+[ARCHITECTURE.md](ARCHITECTURE.md) • [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) • [API_DOCUMENTATION.md](API_DOCUMENTATION.md) • [WEBSOCKET_DOCUMENTATION.md](WEBSOCKET_DOCUMENTATION.md) • [AI_FEATURES.md](AI_FEATURES.md) • [TESTING_REPORT.md](TESTING_REPORT.md) • [SECURITY_REVIEW.md](SECURITY_REVIEW.md) • [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) • [WALKTHROUGH_GUIDE.md](WALKTHROUGH_GUIDE.md) • [SUBMISSION_DETAILS.md](SUBMISSION_DETAILS.md) • [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md) • [PROJECT_STATUS.md](PROJECT_STATUS.md) • [PROGRESS_REPORT.md](PROGRESS_REPORT.md) • [FINAL_HANDOVER.md](FINAL_HANDOVER.md)

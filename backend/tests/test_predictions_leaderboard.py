@@ -141,3 +141,17 @@ def test_prediction_locking_duplicates_scoring_and_leaderboard(client, test_db_s
     assert len(preds) == 2
     assert preds[0]["over_number"] == 1 and preds[0]["points_awarded"] == 0 and preds[0]["actual_runs"] == 1
     assert preds[1]["over_number"] == 2 and preds[1]["points_awarded"] == 10 and preds[1]["actual_runs"] == 8
+
+    # Verify Test match over > 50 works and > max_overs (90) is rejected with 400
+    test_over_75 = client.post(
+        "/api/matches/intl-test/predictions",
+        headers={"Authorization": f"Bearer {fan_a}"},
+        json={"innings": 1, "over": 75, "bucket": "6-10"},
+    )
+    assert test_over_75.status_code == 201
+    test_over_91 = client.post(
+        "/api/matches/intl-test/predictions",
+        headers={"Authorization": f"Bearer {fan_a}"},
+        json={"innings": 1, "over": 91, "bucket": "6-10"},
+    )
+    assert test_over_91.status_code == 400

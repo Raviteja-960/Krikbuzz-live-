@@ -2,13 +2,13 @@
 
 ## 1. Automated Unit & Contract Test Suite (`pytest`)
 - **Command:** `.\.venv\Scripts\pytest.exe -v` (in `C:\Krikbuzz\backend`)
-- **Result:** **18 passed, 0 failed** (`16.86s`)
+- **Result:** **19 passed, 0 failed** (`14.49s`)
 - **Database Engine Used Locally:** Isolated temporary SQLite database per test (`tmp_path`), with Alembic schema migration (`0001_initial_schema`) verified separately via `alembic upgrade head`.
 
 ### Verified Test Matrix
 | Test File | Test Cases | Coverage |
 | :--- | :--- | :--- |
-| `tests/test_auth.py` | 4 passed | `GET /api/health`, signup, login, bcrypt hashing (`$2...`), duplicate email `409`, server-forced `fan` role (ignoring client `role: "admin"`), seeded admin & demo fan login, JWT bearer enforcement (`401`). |
+| `tests/test_auth.py` | 5 passed | `GET /api/health`, signup, login, bcrypt hashing (`$2...`), duplicate email `409`, server-forced `fan` role (ignoring client `role: "admin"`), seeded admin & demo fan login, production `JWT_SECRET` guard, JWT bearer enforcement (`401`). |
 | `tests/test_cricket_engine.py` | 3 passed | `format_overs`, `compute_run_rate`, dot/1/2/4/6, wide & no-ball illegal delivery handling, wicket & over completion, multi-cycle demo loop with strictly increasing `seq`. |
 | `tests/test_matches_and_simulator.py` | 1 passed | `GET /api/matches` (`demo`), `GET /api/matches/demo/balls?since=...` ascending order, `POST /api/matches/demo/simulate` rejection for unauthenticated (`401`) and `fan` (`403`), admin execution (`200`). |
 | `tests/test_websocket_replay.py` | 2 passed | Native `/ws?matchId=demo&since=...` live broadcast + disconnect/reconnect catch-up replay in exact order; race-condition test verifying zero gaps/duplicates when live frames arrive during replay. |
@@ -29,14 +29,14 @@
   - `clients_with_gaps`: `0`
   - `clients_with_duplicates`: `0`
   - `clients_missing_tail`: `0`
-  - `live_latency_ms_min`: `4.11 ms`
-  - `live_latency_ms_avg`: `6.62 ms`
-  - `live_latency_ms_p95`: `9.61 ms`
-  - `live_latency_ms_max`: `11.73 ms`
+  - `live_latency_ms_min`: `4.16 ms`
+  - `live_latency_ms_avg`: `7.52 ms`
+  - `live_latency_ms_p95`: `12.07 ms`
+  - `live_latency_ms_max`: `15.23 ms`
 
 ### Limitations & Production Caveat
 - Localhost loopback latency excludes public internet TLS/network RTT; re-run `python tests/load_test_ws.py --url https://<your-live-domain> --clients 50` against the deployed host after Phase 9 deployment.
 
 ## 3. Frontend Production Build Verification
 - **Command:** `npm run build` (`tsc -b && vite build` in `C:\Krikbuzz\frontend`)
-- **Result:** Passed (`1669 modules transformed`, `dist/index.html` `1.12 kB`, `dist/assets/index-B4-3XG76.css` `46.77 kB`, `dist/assets/index-aYduq0xo.js` `439.93 kB`).
+- **Result:** Passed (`1669 modules transformed`, `dist/index.html` `1.12 kB`, `dist/assets/index-B4-3XG76.css` `46.77 kB`, `dist/assets/index-aYduq0xo.js` `439.93 kB` in `4.37s`).

@@ -64,8 +64,8 @@ A step-by-step presenter script explaining every file, endpoint, and design choi
 ## 18–20 Min: Testing, Deployment, Challenges & Future Scope
 - **Files:** [TESTING_REPORT.md](TESTING_REPORT.md), [backend/tests/load_test_ws.py](backend/tests/load_test_ws.py), [render.yaml](render.yaml).
 - **What to explain:**
-  - 17 `pytest` tests + 50-client WS load test (`500/500` frames, `0` gaps, `9.88 ms` avg latency locally).
-  - **Real challenge caught & solved:** Synchronous DB queries on the asyncio loop initially stalled 50 simultaneous WS handshakes; offloading DB replay and simulator steps via `asyncio.to_thread` dropped p95 latency to ~16ms.
+  - 19 `pytest` tests + 50-client WS load test (`500/500` frames, `0` gaps, `7.52 ms` avg / `12.07 ms` p95 latency locally).
+  - **Real challenge caught & solved:** Synchronous DB queries on the asyncio loop initially stalled 50 simultaneous WS handshakes; offloading DB replay and simulator steps via `asyncio.to_thread` dropped p95 latency to ~12ms.
   - **Future scope:** Redis pub/sub for horizontal multi-instance WS scaling (`G1`).
 
 ---

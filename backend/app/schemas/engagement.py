@@ -8,7 +8,7 @@ BucketType = Literal["0-5", "6-10", "11+"]
 
 class PredictionCreateRequest(BaseModel):
     innings: int = Field(..., ge=1, le=2)
-    over: int = Field(..., ge=1, le=50)
+    over: int = Field(..., ge=1, le=120)
     bucket: BucketType
 
 

@@ -41,8 +41,10 @@ def _http_to_ws(base_url: str) -> str:
 
 async def run_load_test(base_url: str, num_clients: int = 50, match_id: str = "demo") -> dict:
     ws_base = _http_to_ws(base_url)
+    use_env = not base_url.startswith(("http://127.0.0.1", "http://localhost"))
+    ws_proxy = True if use_env else None
 
-    async with httpx.AsyncClient(base_url=base_url, timeout=15.0) as http:
+    async with httpx.AsyncClient(base_url=base_url, timeout=15.0, trust_env=use_env) as http:
         health = await http.get("/api/health")
         assert health.status_code == 200, f"Health check failed: {health.text}"
         matches = (await http.get("/api/matches")).json()["matches"]
@@ -60,7 +62,7 @@ async def run_load_test(base_url: str, num_clients: int = 50, match_id: str = "d
     async def client_worker(idx: int) -> None:
         since = start_seq
         url = f"{ws_base}/ws?matchId={match_id}&since={since}"
-        async with websockets.connect(url, open_timeout=15, ping_interval=20) as ws:
+        async with websockets.connect(url, open_timeout=15, ping_interval=20, proxy=ws_proxy) as ws:
             while not stop_listening.is_set():
                 try:
                     raw = await asyncio.wait_for(ws.recv(), timeout=1.0)
@@ -92,7 +94,7 @@ async def run_load_test(base_url: str, num_clients: int = 50, match_id: str = "d
             await asyncio.sleep(2.5)
             resume_since = disconnected_at_seq[idx]
             re_url = f"{ws_base}/ws?matchId={match_id}&since={resume_since}"
-            async with websockets.connect(re_url, open_timeout=15, ping_interval=20) as ws:
+            async with websockets.connect(re_url, open_timeout=15, ping_interval=20, proxy=ws_proxy) as ws:
                 while not stop_listening.is_set():
                     try:
                         raw = await asyncio.wait_for(ws.recv(), timeout=1.0)
@@ -168,7 +170,8 @@ async def run_load_test(base_url: str, num_clients: int = 50, match_id: str = "d
 
 async def wait_until_ready(base_url: str, timeout: float = 20.0) -> None:
     deadline = time.monotonic() + timeout
-    async with httpx.AsyncClient(base_url=base_url, timeout=2.0) as http:
+    use_env = not base_url.startswith(("http://127.0.0.1", "http://localhost"))
+    async with httpx.AsyncClient(base_url=base_url, timeout=2.0, trust_env=use_env) as http:
         while time.monotonic() < deadline:
             try:
                 res = await http.get("/api/health")
