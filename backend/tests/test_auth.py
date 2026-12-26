@@ -91,3 +91,19 @@ def test_seeded_admin_login(client):
     )
     assert res.status_code == 200
     assert res.json()["user"]["role"] == "admin"
+
+
+def test_seeded_demo_fan_login_cannot_simulate(client):
+    res = client.post(
+        "/api/auth/login",
+        json={"email": "fan@krikbuzz.live", "password": "FanDemo@2026!"},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["user"]["role"] == "fan"
+
+    sim = client.post(
+        "/api/matches/demo/simulate",
+        headers={"Authorization": f"Bearer {data['token']}"},
+    )
+    assert sim.status_code == 403

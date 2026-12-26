@@ -113,6 +113,26 @@ def seed_admin_user(db: Session) -> User:
     return admin
 
 
+def seed_demo_fan_user(db: Session) -> User:
+    """Create an intentionally public demo fan account for quick testing."""
+    demo_email = "fan@krikbuzz.live"
+    existing = db.scalar(select(User).where(User.email == demo_email))
+    if existing:
+        return existing
+
+    fan = User(
+        email=demo_email,
+        name="Demo Fan",
+        password_hash=hash_password("FanDemo@2026!"),
+        role="fan",
+    )
+    db.add(fan)
+    db.commit()
+    db.refresh(fan)
+    logger.info("Seeded public demo fan user %s", demo_email)
+    return fan
+
+
 def _get_or_create_team(
     db: Session,
     name: str,
@@ -277,4 +297,5 @@ def seed_demo_match(db: Session) -> Match:
 
 def seed_all(db: Session) -> None:
     seed_admin_user(db)
+    seed_demo_fan_user(db)
     seed_demo_match(db)

@@ -1,20 +1,19 @@
 # Krikbuzz Live — Progress Report
 
-## Final Implementation Status (Phases 0–9)
+## Implementation & Verification Status
 
-### Completed Phases
-- [x] **Phase 0:** System/resource inspection (`Python 3.13.9` venv selected over alpha `3.15.0a7`, `Node v24.14.0`, `7.34 GiB` RAM), workspace initialization (`c:\Krikbuzz`), git init, stack confirmation.
-- [x] **Phase 1:** SQLAlchemy 2.0 relational schema (`10` tables), Alembic initial migration (`0001_initial_schema`), idempotent admin & demo match seeding, JWT + bcrypt auth (`/api/auth/signup`, `/api/auth/login`, `/api/auth/me`), and `/api/health`.
-- [x] **Phase 2:** Server-authoritative cricket scoring engine (`cricket_engine.py`), legal/illegal delivery rules (`wide`, `noball`, `bye`, `legbye`), autonomous `demo` simulator (`simulator.py`) with DB lease lock (`ServiceLock`), monotonic `next_seq` across loops, and admin-only `POST /api/matches/{id}/simulate`.
-- [x] **Phase 3:** Native FastAPI WebSocket engine (`/ws?matchId=<id>&since=<seq>`) with race-free subscribe-before-query replay (`ws_manager.py`) and concurrent fan-out.
-- [x] **Phase 4:** Over prediction validation (`0-5`, `6-10`, `11+`), start-of-over locking (`409`), unique-per-over DB constraint, atomic non-double-scoring (`10`/`3`/`0` pts), and live leaderboard broadcasts.
-- [x] **Phase 5:** Match-specific fan chat (`GET/POST /api/matches/{id}/chat`), per-user `5 msgs / 10s` sliding-window rate limiter (`429`), Gemini AI moderation (`422` abuse block, fail-closed `503` if AI unavailable).
-- [x] **Phase 6:** Non-blocking async Gemini ball commentary (`pending` → `generated`/`fallback`), DB-grounded `POST /api/matches/{id}/ask`, and G2 end-of-innings 3-highlight summary.
-- [x] **Phase 7:** Responsive mobile-first dark sports dashboard in React 19 + Vite + Tailwind CSS v4 with all 10 routes, accessibility attributes, WebSocket status/reconnect badges, PWA offline scorecard cache (`public/sw.js`), wicket browser alerts, and voice Q&A.
-- [x] **Phase 8:** Full unit & contract suite (**17/17 passed** in `pytest`) + real **50-client concurrent WebSocket & reconnect load test** (**500/500 frames**, **0 gaps**, **0 duplicates**, **9.13 ms avg / 14.55 ms p95** latency) + TypeScript/Vite production build (`npm run build` succeeded).
-- [x] **Phase 9:** Deployment manifests (`render.yaml`, `frontend/vercel.json`, `.env.example` templates) and full 10-document suite created.
+### Completed Work
+- [x] **Phase 0:** Inspected Windows 11 environment (`7.34 GiB` RAM, `Python 3.13.9` venv, `Node v24.14.0`, `Git 2.52.0`), verified official GitHub repo `Raviteja-960/Krikbuzz-live-` (`public`, `main`, created `2026-12-26T11:42:07Z`), created `PROJECT_STATUS.md`, `SUBMISSION_AUDIT.md`, `IMPLEMENTATION_PLAN.md`.
+- [x] **Phase 1 (M1):** SQLAlchemy 2.0 relational schema (`10` tables), Alembic migration (`0001_initial_schema`), JWT + bcrypt auth, server-forced `fan` role, admin + demo fan seeding, production `JWT_SECRET` guard, `/api/health`.
+- [x] **Phase 2–3 (M2):** Authoritative cricket scoring engine (`wide`, `noball`, `bye`, `legbye`, legal-ball overs, CRR, FoW, Extras breakdown, Key Stats, Over Summaries), continuous simulator (`demo` IPL T20 + `intl-t20` T20I, `intl-odi` ODI, `intl-test` TEST), `ServiceLock` DB lease, admin `/simulate`.
+- [x] **Phase 4 (M3):** Native `/ws?matchId=<id>&since=<seq>` with race-free subscribe-before-query replay and `asyncio.to_thread` offload.
+- [x] **Phase 5 (M4):** `0-5`, `6-10`, `11+` predictions, start-of-over locking (`409`), unique-per-over constraint, atomic `10/3/0` scoring, live leaderboard updates.
+- [x] **Phase 6 (M5):** Match-specific fan chat, `5/10s` per-user sliding-window rate limiter (`429`), Gemini moderation (`422` block, fail-closed `503`).
+- [x] **Phase 7 (M6):** Asynchronous non-blocking AI ball commentary, DB-grounded Ask the Match Q&A with refusal guardrails, G2 3-highlight innings summaries.
+- [x] **Phase 8 (M7):** Responsive Cricbuzz Classic + Dark Toggle React PWA, custom `/auth-bg.jpg` login/signup backdrop, `4`/`6`/`Wicket` animations, Chase RRR bar, Manhattan SVG chart, Voice Q&A + Read-Aloud, SFX toggle, Wicket push alerts.
+- [x] **Phase 9:** Full `pytest` suite (`18/18` passed), 50-client WS load test (`500/500` frames, `0` gaps, `6.62 ms` avg), `npm run build` verified, Git history & file secret scan passed, `SECURITY_REVIEW.md` created.
+- [x] **Phase 11–13 Prep:** Branch aligned to `main`, `origin` set to `https://github.com/Raviteja-960/Krikbuzz-live-.git`, full 13-doc set + `SUBMISSION_DETAILS.md` (`559 <= 600` char description) + 20-minute `WALKTHROUGH_GUIDE.md` ready.
 
-### Remaining External Blockers (Awaiting User Credentials & Cloud Provisioning)
-1. **PostgreSQL Production URL (`DATABASE_URL`):** Local `psql` is not installed and no managed PostgreSQL connection string is set yet. Alembic migrations and SQLAlchemy models are PostgreSQL-ready; apply `alembic upgrade head` against the provisioned Postgres database during deployment.
-2. **Google Gemini API Key (`GEMINI_API_KEY`):** Not yet present in environment variables. Required on the live host for live Gemini moderation (`POST /chat`), live Gemini commentary, and live Gemini formatting (`POST /ask`).
-3. **Public Hosting Deployment:** Deploy `render.yaml` (or Render + Vercel) with production secrets (`JWT_SECRET`, `ADMIN_PASSWORD`, `DATABASE_URL`, `GEMINI_API_KEY`), then run `python tests/load_test_ws.py --url https://<LIVE_URL> --clients 50` to verify live public latency and TLS WebSockets.
+### Remaining External Steps
+- [ ] **GitHub Push (`origin/main`):** Requires GitHub authentication for `Raviteja-960` (official browser login flow).
+- [ ] **Cloud Deployment & Live Verification:** Requires hosted PostgreSQL `DATABASE_URL`, `GEMINI_API_KEY`, and Render deployment login, followed by live `/api/health`, incognito browser QA, live Gemini moderation/Q&A test, and live `load_test_ws.py --url https://<LIVE_URL> --clients 50`.

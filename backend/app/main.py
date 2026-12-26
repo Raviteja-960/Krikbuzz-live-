@@ -27,6 +27,11 @@ def create_app(init_db_on_startup: bool = True) -> FastAPI:
 
     @asynccontextmanager
     async def _app_lifespan(_app: FastAPI):
+        if (
+            settings.environment.lower() == "production"
+            and settings.jwt_secret.startswith("dev-only-insecure-secret")
+        ):
+            raise RuntimeError("JWT_SECRET must be set to a strong secret in production")
         simulator_manager.register_callback(ws_hub.on_delivery)
         if init_db_on_startup:
             if not inspect(engine).has_table("users"):
