@@ -6,17 +6,20 @@
 
 ## Links & Submission Info
 - **GitHub Repository:** https://github.com/Raviteja-960/Krikbuzz-live-
-- **Live Application URL:** *Pending deployment (see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md))*
+- **Live Application URL:** https://krikbuzz-live-9obk.onrender.com
 
 ## Key Features & Completion Status
-- **M1 Auth & Roles (`Complete`):** JWT Bearer auth, bcrypt password hashing (`rounds=12`), server-enforced `fan` & `admin` roles, production `JWT_SECRET` guard, custom hero artwork on `/login` & `/signup`.
-- **M2 Live Feed & Score Engine (`Complete`):** Strictly increasing integer `seq` per match, legal vs illegal delivery math (`wide`, `noball`, `bye`, `legbye`), over/run-rate calculations, Cricbuzz-style `Key Stats`, `Extras`, `Fall of Wickets`, `Yet to Bat`, and `Over Summaries`.
-- **M3 Native WebSockets & Replay (`Complete`):** `/ws?matchId=<id>&since=<seq>` with subscribe-before-query lossless replay; verified with 50 concurrent clients locally (`500/500` frames, `0` gaps, `7.52 ms` avg / `12.07 ms` p95 latency).
-- **M4 Over Predictions & Leaderboard (`Complete`):** `0-5`, `6-10`, `11+` predictions locked once the over starts, unique-per-over DB constraint, atomic `10 / 3 / 0` scoring, live leaderboard updates.
-- **M5 Fan Chat, Rate Limit & Moderation (`Implemented — Live Gemini Key Pending`):** `5 msgs / 10s` per-user sliding window (`HTTP 429`), fail-closed Gemini moderation (`HTTP 422` abuse rejection, `HTTP 503` if AI unavailable).
-- **M6 AI Ball Commentary & Ask the Match (`Implemented — Live Gemini Key Pending`):** Asynchronous non-blocking ball commentary (`pending` → `generated`/`fallback`), DB-computed Ask the Match Q&A with strict refusal guardrails.
-- **M7 Product Quality & UX (`Complete`):** Responsive mobile-first Cricbuzz Classic + Dark toggle UI, loading/empty/error states, `4`/`6`/`Wicket` broadcast animations, Chase RRR bar, Manhattan over-runs SVG chart, accessible controls.
-- **Good-to-Have & Bonus (`Implemented`):** G2 3-highlight AI innings summary, browser wicket push notifications, offline PWA scorecard cache (`sw.js` + `localStorage`), Voice Ask the Match + speech readout.
+- **M1 Auth & Roles (`Verified Live`):** JWT Bearer auth, bcrypt password hashing (`rounds=12`), server-enforced `fan` & `admin` roles, production `JWT_SECRET` guard, custom hero artwork on `/login` & `/signup`.
+- **M2 Live Feed & Score Engine (`Verified Live`):** Strictly increasing integer `seq` per match, legal vs illegal delivery math (`wide`, `noball`, `bye`, `legbye`), over/run-rate calculations, Cricbuzz-style `Key Stats`, `Extras`, `Fall of Wickets`, `Yet to Bat`, and `Over Summaries`.
+- **M3 Native WebSockets & Replay (`Verified Live`):** `/ws?matchId=<id>&since=<seq>` with subscribe-before-query lossless replay; verified with **50 concurrent clients on live Render** (`250/250` frames, `0` gaps, `0` duplicates, `338.53 ms` avg / `866.14 ms` p95) and locally (`7.52 ms` avg / `12.07 ms` p95).
+- **M4 Over Predictions & Leaderboard (`Verified Live`):** `0-5`, `6-10`, `11+` predictions locked once the over starts (`409`), unique-per-over DB constraint, atomic `10 / 3 / 0` scoring, live leaderboard updates (`10` pt scoring verified on live Render DB).
+- **M5 Fan Chat, Rate Limit & Moderation (`Implemented — Live Gemini Blocked`):** `5 msgs / 10s` per-user sliding window (`HTTP 429`), severe-abuse filter (`HTTP 422`), and fail-closed `HTTP 503` verified on Render; live LLM moderation returned `503` on Render (verify `GEMINI_API_KEY` / quota).
+- **M6 AI Ball Commentary & Ask the Match (`Implemented — Live Gemini Blocked`):** Asynchronous non-blocking ball commentary (`fallback` kept live feed running when Gemini failed on Render) and DB-computed Ask the Match Q&A (`200 OK` via `database_deterministic_fallback` + strict weather refusal).
+- **M7 Product Quality & UX (`Verified Live`):** Responsive mobile-first Cricbuzz Classic + Dark toggle UI, loading/empty/error states, `4`/`6`/`Wicket` broadcast animations, Chase RRR bar, Manhattan over-runs SVG chart, accessible controls.
+- **Good-to-Have & Bonus (`Verified Live`):** G2 innings summary, browser wicket push notifications, offline PWA scorecard cache (`sw.js` + `localStorage`), Voice Ask the Match + speech readout.
+
+## Architecture
+- Single unified Python/FastAPI service deployed on Render (`render.yaml`, `--workers 1`) serving the compiled React SPA (`frontend/dist`), REST API (`/api/*`), and native WebSockets (`/ws`) from the same HTTPS/WSS origin, connected to PostgreSQL via SQLAlchemy 2.0 + Alembic (with Neon PostgreSQL migration plan in [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md)). See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams and data flow.
 
 ## Technology Stack
 - **Frontend:** React 19, Vite 6, TypeScript, Tailwind CSS v4, React Router, Axios, Lucide Icons
